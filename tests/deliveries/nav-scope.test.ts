@@ -11,7 +11,7 @@ test('assignee roles: My Deliveries on top of existing access, no extra tabs', (
   assert.deepEqual(visibleHubs('DRIVER').map((h) => [h.key, h.target]), [['sales', '/my-deliveries']])
   assert.deepEqual(salesTabs('SALES_REP'), ['/retailers', '/my-deliveries'])
   assert.equal(visibleHubs('SALES_REP').find((h) => h.key === 'sales')!.target, '/retailers')
-  assert.deepEqual(salesTabs('SALESMAN'), ['/deliveries', '/my-deliveries'])
+  assert.deepEqual(salesTabs('SALESMAN'), ['/deliveries', '/sales/returns', '/my-deliveries'])
   assert.equal(visibleHubs('SALESMAN').find((h) => h.key === 'sales')!.target, '/deliveries')
   assert.deepEqual(salesTabs('TEAM_LEAD'), ['/orders', '/invoices', '/retailers', '/my-deliveries'])
   assert.equal(visibleHubs('TEAM_LEAD').find((h) => h.key === 'sales')!.target, '/orders')

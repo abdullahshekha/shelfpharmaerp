@@ -7,7 +7,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { formatPKR, formatDate, formatDateTime } from '@/lib/utils/format'
 import { Input } from '@/components/ui/input'
-import { ArrowLeft, Trash2, Pencil, X } from 'lucide-react'
+import { ArrowLeft, Trash2, Pencil, X, Undo2 } from 'lucide-react'
 import Link from 'next/link'
 import { toast } from 'sonner'
 import OrderHistory from '@/components/audit/OrderHistory'
@@ -51,7 +51,7 @@ interface Order {
     outcome?: string | null; outcomeReason?: string | null; outcomeAt?: string | null
     collections?: { id: string; method: string; amount: number | string; pictureUrl: string; acknowledgedAt: string | null }[]
   } | null
-  salesReturns?: { id: string; returnNumber: string; totalAmount: number | string; stockAcknowledgedAt: string | null; items: { id: string; quantity: number; reason: string | null; medicine: { name: string } }[] }[]
+  salesReturns?: { id: string; returnNumber: string; totalAmount: number | string; stockAcknowledgedAt: string | null; status?: string; items: { id: string; quantity: number; reason: string | null; medicine: { name: string } }[] }[]
   whatsappOrder: { imageUrl: string } | null
 }
 
@@ -196,6 +196,11 @@ export default function OrderDetailPage() {
           <p className="text-slate-500 text-sm">{formatDateTime(order.orderDate)}</p>
         </div>
         <div className="flex gap-2">
+          {order.status === 'DELIVERED' && ['ADMIN', 'MANAGER', 'SALESMAN'].includes(user?.role ?? '') && (
+            <Link href={`/sales/returns/new?invoice=${order.id}`}>
+              <Button variant="outline" className="gap-1"><Undo2 size={14} /> Return</Button>
+            </Link>
+          )}
           {isAdmin && !editing && (
             <Button variant="outline" className="gap-1" onClick={startEdit} disabled={updating}>
               <Pencil size={14} /> Edit
@@ -287,6 +292,8 @@ export default function OrderDetailPage() {
                 <ul className="text-slate-500 list-disc ml-4">
                   {r.items.map(i => <li key={i.id}>{i.medicine.name} x {i.quantity}{i.reason ? ` (${i.reason})` : ''}</li>)}
                 </ul>
+                {r.status === 'PENDING_APPROVAL' && <Badge className="text-xs bg-amber-100 text-amber-800 mr-1">Pending approval</Badge>}
+                {r.status === 'REJECTED' && <Badge className="text-xs bg-red-100 text-red-800 mr-1">Rejected</Badge>}
                 <Badge className={`text-xs ${r.stockAcknowledgedAt ? 'bg-green-100 text-green-700' : 'bg-orange-100 text-orange-700'}`}>
                   {r.stockAcknowledgedAt ? 'Stock received' : 'Stock not yet acknowledged'}
                 </Badge>

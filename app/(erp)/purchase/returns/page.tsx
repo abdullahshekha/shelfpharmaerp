@@ -55,8 +55,8 @@ export default function PurchaseReturnsPage() {
           <h1 className="text-2xl font-bold">Purchase Returns</h1>
           <p className="text-slate-500 text-sm">{meta.total} returns</p>
         </div>
-        <Link href="/suppliers">
-          <Button size="sm" className="gap-2"><Plus size={16} /> New Return</Button>
+        <Link href="/purchase/returns/new">
+          <Button size="sm" className="gap-2"><Plus size={16} /> New return</Button>
         </Link>
       </div>
 
@@ -105,7 +105,7 @@ export default function PurchaseReturnsPage() {
                   <tr>
                     <td colSpan={5} className="text-center py-12 text-slate-400">
                       No purchase returns found.{' '}
-                      <Link href="/suppliers" className="text-blue-500 hover:underline">Create one from a supplier.</Link>
+                      <Link href="/purchase/returns/new" className="text-blue-500 hover:underline">Record one.</Link>
                     </td>
                   </tr>
                 ) : (

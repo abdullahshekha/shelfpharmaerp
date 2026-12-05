@@ -33,10 +33,10 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
   if (!canViewOrder(user.role, user.id, order.delivery?.driverId)) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
   // Returns recorded at delivery (whole or partial) for this order, with their lines and whether the stock is acknowledged.
   const salesReturns = await prisma.salesReturn.findMany({
-    where: { orderId: id, deliveryId: { not: null } },
+    where: { orderId: id },
     orderBy: { returnDate: 'asc' },
     select: {
-      id: true, returnNumber: true, totalAmount: true, stockAcknowledgedAt: true,
+      id: true, returnNumber: true, totalAmount: true, stockAcknowledgedAt: true, status: true,
       items: { select: { id: true, quantity: true, reason: true, medicine: { select: { name: true } } } },
     },
   })

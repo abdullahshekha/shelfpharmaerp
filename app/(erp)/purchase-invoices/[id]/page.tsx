@@ -10,7 +10,7 @@ import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { formatPKR, formatDate } from '@/lib/utils/format'
 import { calcPurchasePercent } from '@/lib/utils/pricing'
-import { ArrowLeft, Plus, ExternalLink, Download, Pencil, X } from 'lucide-react'
+import { ArrowLeft, Plus, ExternalLink, Download, Pencil, X, Undo2 } from 'lucide-react'
 import Link from 'next/link'
 import { toast } from 'sonner'
 import { useCurrentUser } from '@/lib/hooks/useCurrentUser'
@@ -206,6 +206,11 @@ Record anyway? (only if it is a different cheque with the same number)`)) {
         >
           <Download size={14} /> Download PDF
         </a>
+        {!!user && ['ADMIN', 'MANAGER', 'ACCOUNTANT'].includes(user.role) && (
+          <Link href={`/purchase/returns/new?invoice=${id}`}>
+            <Button size="sm" variant="outline" className="gap-1"><Undo2 size={14} /> Return</Button>
+          </Link>
+        )}
         {isAdmin && !editing && (
           <Button size="sm" variant="outline" className="gap-1" onClick={startEdit}>
             <Pencil size={14} /> Edit

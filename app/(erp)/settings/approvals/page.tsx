@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input'
 import { formatDate } from '@/lib/utils/format'
 import { CheckSquare, CheckCircle, XCircle, Clock } from 'lucide-react'
 import { toast } from 'sonner'
+import { PendingSalesReturns } from '@/components/returns/PendingSalesReturns'
 
 interface Approval {
   id: string
@@ -66,7 +67,9 @@ export default function ApprovalsPage() {
   const pending = approvals.filter(a => a.status === 'PENDING')
 
   return (
-    <div className="max-w-4xl space-y-6">
+    <div className="space-y-6">
+      <PendingSalesReturns />
+
       <div className="flex items-center gap-3">
         <CheckSquare size={22} className="text-blue-600" />
         <div>

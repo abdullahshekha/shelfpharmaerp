@@ -29,7 +29,7 @@ export async function GET(req: NextRequest) {
       where,
       include: {
         retailer: { select: { name: true, area: { select: { name: true } } } },
-        order: { select: { orderNumber: true } },
+        order: { select: { orderNumber: true, status: true } },
       },
       orderBy: { invoiceDate: 'desc' },
       skip: (page - 1) * pageSize,

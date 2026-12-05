@@ -8,6 +8,7 @@ import { Badge } from '@/components/ui/badge'
 import { formatPKR, formatDate } from '@/lib/utils/format'
 import { ChevronLeft, ChevronRight, Plus } from 'lucide-react'
 import Link from 'next/link'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { DateRangePicker, type DateRange } from '@/components/shared/DateRangePicker'
 
 interface SalesReturn {
@@ -16,11 +17,27 @@ interface SalesReturn {
   returnDate: string
   totalAmount: number
   notes: string | null
+  status?: string
+  invoiceNumber?: string | null
+  requestedByName?: string | null
   retailer: { name: string; area: { name: string } | null }
   items: {
     id: string; quantity: number; reason: string | null; restocked: boolean
     medicine: { name: string }; batch: { batchNumber: string } | null
   }[]
+}
+
+const STATUS_OPTIONS = [
+  { value: 'all', label: 'All statuses' },
+  { value: 'APPROVED', label: 'Approved' },
+  { value: 'PENDING_APPROVAL', label: 'Pending approval' },
+  { value: 'REJECTED', label: 'Rejected' },
+]
+
+function StatusBadge({ status }: { status?: string }) {
+  if (status === 'PENDING_APPROVAL') return <Badge className="bg-amber-100 text-amber-800 border-amber-200">Pending approval</Badge>
+  if (status === 'REJECTED') return <Badge className="bg-red-100 text-red-800 border-red-200">Rejected</Badge>
+  return <Badge className="bg-green-100 text-green-800 border-green-200">Approved</Badge>
 }
 
 export default function SalesReturnsPage() {
@@ -29,6 +46,7 @@ export default function SalesReturnsPage() {
   const [page, setPage]           = useState(1)
   const [dateRange, setDateRange] = useState<DateRange | null>(null)
   const [search, setSearch]       = useState('')
+  const [status, setStatus]       = useState('')
   const [loading, setLoading]     = useState(true)
 
   const fetchReturns = useCallback(async () => {
@@ -36,14 +54,15 @@ export default function SalesReturnsPage() {
     const params = new URLSearchParams({ page: String(page) })
     if (dateRange?.from) params.set('from', dateRange.from)
     if (dateRange?.to)   params.set('to', dateRange.to)
+    if (status)          params.set('status', status)
     const res = await fetch(`/api/sales-returns?${params}`)
     const j = await res.json()
     setReturns(j.data ?? [])
     setMeta({ totalPages: j.meta?.totalPages ?? 1, total: j.meta?.total ?? 0 })
     setLoading(false)
-  }, [page, dateRange])
+  }, [page, dateRange, status])
 
-  useEffect(() => { setPage(1) }, [dateRange])
+  useEffect(() => { setPage(1) }, [dateRange, status])
   useEffect(() => { fetchReturns() }, [fetchReturns])
 
   // Quick client-side filter on the loaded page (customer name or return number)
@@ -59,7 +78,7 @@ export default function SalesReturnsPage() {
           <p className="text-slate-500 text-sm">{meta.total} returns</p>
         </div>
         <Link href="/sales/returns/new">
-          <Button size="sm" className="gap-2"><Plus size={16} /> New Return</Button>
+          <Button size="sm" className="gap-2"><Plus size={16} /> New return</Button>
         </Link>
       </div>
 
@@ -71,9 +90,15 @@ export default function SalesReturnsPage() {
           onChange={e => setSearch(e.target.value)}
           className="w-64 h-8 text-sm"
         />
-        {(search || dateRange) && (
+        <Select items={STATUS_OPTIONS} value={status || 'all'} onValueChange={v => setStatus(v === 'all' ? '' : (v ?? ''))}>
+          <SelectTrigger className="w-44 h-8 text-sm"><SelectValue placeholder="All statuses" /></SelectTrigger>
+          <SelectContent>
+            {STATUS_OPTIONS.map(o => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
+          </SelectContent>
+        </Select>
+        {(search || dateRange || status) && (
           <Button variant="ghost" size="sm" className="h-8 text-xs text-slate-500"
-            onClick={() => { setSearch(''); setDateRange(null) }}>
+            onClick={() => { setSearch(''); setDateRange(null); setStatus('') }}>
             Clear all
           </Button>
         )}
@@ -87,6 +112,8 @@ export default function SalesReturnsPage() {
                 <tr className="border-b bg-slate-50 text-slate-600">
                   <th className="text-left px-4 py-3 font-medium">Return #</th>
                   <th className="text-left px-4 py-3 font-medium">Customer</th>
+                  <th className="text-left px-4 py-3 font-medium hidden lg:table-cell">Invoice</th>
+                  <th className="text-left px-4 py-3 font-medium">Status</th>
                   <th className="text-left px-4 py-3 font-medium hidden sm:table-cell">Date</th>
                   <th className="text-left px-4 py-3 font-medium hidden md:table-cell">Items</th>
                   <th className="text-right px-4 py-3 font-medium">Credit</th>
@@ -96,12 +123,12 @@ export default function SalesReturnsPage() {
                 {loading ? (
                   Array.from({ length: 5 }).map((_, i) => (
                     <tr key={i} className="border-b animate-pulse">
-                      <td colSpan={5} className="px-4 py-3"><div className="h-4 bg-slate-100 rounded" /></td>
+                      <td colSpan={7} className="px-4 py-3"><div className="h-4 bg-slate-100 rounded" /></td>
                     </tr>
                   ))
                 ) : shown.length === 0 ? (
                   <tr>
-                    <td colSpan={5} className="text-center py-12 text-slate-400">
+                    <td colSpan={7} className="text-center py-12 text-slate-400">
                       No sales returns found.{' '}
                       <Link href="/sales/returns/new" className="text-blue-500 hover:underline">Record one.</Link>
                     </td>
@@ -113,6 +140,10 @@ export default function SalesReturnsPage() {
                       <td className="px-4 py-3">
                         <p className="font-medium">{r.retailer.name}</p>
                         {r.retailer.area && <p className="text-xs text-slate-400">{r.retailer.area.name}</p>}
+                      </td>
+                      <td className="px-4 py-3 font-mono text-xs hidden lg:table-cell">{r.invoiceNumber ?? '-'}</td>
+                      <td className="px-4 py-3"><StatusBadge status={r.status} />
+                        {r.requestedByName && <p className="text-[10px] text-slate-400 mt-0.5">by {r.requestedByName}</p>}
                       </td>
                       <td className="px-4 py-3 text-slate-600 hidden sm:table-cell">{formatDate(r.returnDate)}</td>
                       <td className="px-4 py-3 hidden md:table-cell">

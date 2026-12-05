@@ -6,8 +6,9 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { formatPKR, formatDate } from '@/lib/utils/format'
-import { ChevronLeft, ChevronRight, Plus } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Plus, Undo2 } from 'lucide-react'
 import Link from 'next/link'
+import { useCurrentUser } from '@/lib/hooks/useCurrentUser'
 import { DateRangePicker, type DateRange } from '@/components/shared/DateRangePicker'
 
 // ─── Retailer Invoices ────────────────────────────────────────────────────────
@@ -28,10 +29,13 @@ interface RetailerInvoice {
   totalAmount: number
   status: string
   retailer: { name: string; area: { name: string } | null }
-  order: { orderNumber: string }
+  orderId?: string
+  order: { orderNumber: string; status?: string }
 }
 
 function RetailerInvoicesTab() {
+  const { user } = useCurrentUser()
+  const canReturn = ['ADMIN', 'MANAGER', 'SALESMAN'].includes(user?.role ?? '')
   const [invoices, setInvoices]     = useState<RetailerInvoice[]>([])
   const [total, setTotal]           = useState(0)
   const [page, setPage]             = useState(1)
@@ -90,17 +94,18 @@ function RetailerInvoicesTab() {
                 <th className="text-left px-4 py-3 font-medium hidden sm:table-cell">Date</th>
                 <th className="text-left px-4 py-3 font-medium">Status</th>
                 <th className="text-right px-4 py-3 font-medium">Amount</th>
+                {canReturn && <th className="px-4 py-3" />}
               </tr>
             </thead>
             <tbody>
               {loading ? (
                 Array.from({ length: 6 }).map((_, i) => (
                   <tr key={i} className="border-b animate-pulse">
-                    <td colSpan={5} className="px-4 py-3"><div className="h-4 bg-slate-100 rounded" /></td>
+                    <td colSpan={6} className="px-4 py-3"><div className="h-4 bg-slate-100 rounded" /></td>
                   </tr>
                 ))
               ) : invoices.length === 0 ? (
-                <tr><td colSpan={5} className="text-center py-12 text-slate-400">No invoices found</td></tr>
+                <tr><td colSpan={6} className="text-center py-12 text-slate-400">No invoices found</td></tr>
               ) : (
                 invoices.map(inv => (
                   <tr key={inv.id} className="border-b hover:bg-slate-50 cursor-pointer"
@@ -115,6 +120,15 @@ function RetailerInvoicesTab() {
                       <Badge className={`text-xs ${RETAILER_STATUS_COLORS[inv.status] ?? ''}`}>{inv.status}</Badge>
                     </td>
                     <td className="px-4 py-3 text-right font-medium">{formatPKR(inv.totalAmount)}</td>
+                    {canReturn && (
+                      <td className="px-4 py-3 text-right" onClick={e => e.stopPropagation()}>
+                        {inv.orderId && inv.order.status === 'DELIVERED' && (
+                          <Link href={`/sales/returns/new?invoice=${inv.orderId}`}>
+                            <Button variant="outline" size="sm" className="h-7 gap-1 text-xs"><Undo2 size={12} /> Return</Button>
+                          </Link>
+                        )}
+                      </td>
+                    )}
                   </tr>
                 ))
               )}
