@@ -52,8 +52,10 @@ model SupplierReturn {
   notes        String?
   items        SupplierReturnItem[]
   createdAt    DateTime             @default(now())
+  purchaseInvoiceId String?
 
   @@index([supplierId])
+  @@index([purchaseInvoiceId])
 }
 
 model SupplierReturnItem {
@@ -68,8 +70,10 @@ model SupplierReturnItem {
   purchasePrice    Decimal        @db.Decimal(10, 2)
   lineTotal        Decimal        @db.Decimal(10, 2)
   reason           String?
+  purchaseInvoiceItemId String?
 
   @@index([supplierReturnId])
+  @@index([purchaseInvoiceItemId])
 }
 
 model PurchaseInvoice {
@@ -608,10 +612,16 @@ model SalesReturn {
   deliveryId   String?
   stockAcknowledgedAt   DateTime?
   stockAcknowledgedById String?
+  status       String            @default("APPROVED") // PENDING | APPROVED | REJECTED
+  requestedById String?
+  reviewedById  String?
+  reviewedAt    DateTime?
+  reviewNote    String?
 
   @@index([retailerId])
   @@index([returnDate])
   @@index([orderId])
+  @@index([status])
 }
 
 model SalesReturnItem {
@@ -627,6 +637,7 @@ model SalesReturnItem {
   lineTotal     Decimal        @db.Decimal(10, 2)
   restocked     Boolean        @default(true)
   reason        String?
+  orderItemId   String?
 
   @@index([salesReturnId])
 }
