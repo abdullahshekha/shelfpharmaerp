@@ -171,7 +171,7 @@ model Notification {
   id          String   @id @default(cuid())
   employeeId  String
   employee    Employee @relation(fields: [employeeId], references: [id])
-  type        String // DELETE_APPROVAL_REQUEST | DELETE_APPROVED | DELETE_REJECTED
+  type        String // DELETE_APPROVAL_REQUEST | DELETE_APPROVED | DELETE_REJECTED | SALES_RETURN_APPROVAL_REQUEST | SALES_RETURN_APPROVED | SALES_RETURN_REJECTED
   title       String
   message     String
   referenceId String?
