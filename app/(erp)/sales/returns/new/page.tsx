@@ -1,251 +1,315 @@
 'use client'
 
-import { useState, useEffect } from 'react'
-import { useRouter } from 'next/navigation'
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { formatPKR, formatDate } from '@/lib/utils/format'
-import { ArrowLeft, Trash2 } from 'lucide-react'
+import { ArrowLeft, AlertTriangle, Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
+import { useCurrentUser } from '@/lib/hooks/useCurrentUser'
+import { salesReturnStatus } from '@/lib/returns/rules'
+import { InvoicePicker } from '@/components/returns/InvoicePicker'
+import { ReturnChecklist, type BatchOption } from '@/components/returns/ReturnChecklist'
+import { checklistToItems, type ChecklistLine, type ChecklistValue } from '@/components/returns/checklist-state'
 
-interface Customer { id: string; name: string; area?: { name: string } | null }
-interface MedicineHit { id: string; name: string; code: string }
-interface Batch { id: string; batchNumber: string; expiryDate: string; currentQty: number; tradePrice: number }
-
-interface Line {
-  key: number
-  medicineId: string
-  medicineName: string
-  batches: Batch[]
-  batchId: string
-  quantity: string
-  unitPrice: string
-  restocked: boolean
-  reason: string
+interface InvoiceRow {
+  orderId: string
+  invoiceNumber: string
+  invoiceDate: string
+  retailerName: string
+  total: number
+  ownDelivery: boolean
 }
 
-const selectCls = 'h-8 rounded-md border border-input bg-background px-2 text-sm w-full'
+interface InvoiceHeader extends InvoiceRow {
+  retailerId: string
+  lines: {
+    orderItemId: string
+    medicineId: string
+    medicineName: string
+    invoicedQty: number
+    returnableQty: number
+    netUnitPrice: number
+  }[]
+}
 
-export default function NewSalesReturnPage() {
+/** Default batch: earliest-expiring batch with stock, else the earliest-expiring batch at all (list is expiry-ascending). */
+function defaultBatch(batches: BatchOption[]): string | undefined {
+  const sorted = [...batches].sort((a, b) => new Date(a.expiryDate).getTime() - new Date(b.expiryDate).getTime())
+  return (sorted.find(b => b.currentQty > 0) ?? sorted[0])?.id
+}
+
+function NewSalesReturnForm() {
   const router = useRouter()
-  const [customerSearch, setCustomerSearch] = useState('')
-  const [customers, setCustomers] = useState<Customer[]>([])
-  const [customer, setCustomer] = useState<Customer | null>(null)
-  const [showCustDrop, setShowCustDrop] = useState(false)
+  const searchParams = useSearchParams()
+  const presetId = searchParams.get('invoice')
+  const { user } = useCurrentUser()
+  const role = user?.role ?? ''
+  const priceEditable = role === 'ADMIN' || role === 'MANAGER'
 
-  const [medSearch, setMedSearch] = useState('')
-  const [meds, setMeds] = useState<MedicineHit[]>([])
-  const [showMedDrop, setShowMedDrop] = useState(false)
-
-  const [lines, setLines] = useState<Line[]>([])
+  const [header, setHeader] = useState<InvoiceHeader | null>(null)
+  const [loadingInvoice, setLoadingInvoice] = useState(false)
+  const [value, setValue] = useState<ChecklistValue>({})
+  const [batches, setBatches] = useState<Record<string, BatchOption[] | undefined>>({})
   const [notes, setNotes] = useState('')
   const [saving, setSaving] = useState(false)
+  const headerRef = useRef<HTMLDivElement>(null)
+  // The kit's Input/Button do not forward refs (React 18), so focus moves by element id
+  const focusById = (id: string) => document.getElementById(id)?.focus()
+
+  const loadInvoice = useCallback(async (orderId: string) => {
+    setLoadingInvoice(true)
+    setHeader(null)
+    setValue({})
+    setBatches({})
+    try {
+      const res = await fetch(`/api/returns/sales/invoices/${encodeURIComponent(orderId)}`)
+      const j = await res.json().catch(() => ({}))
+      if (!res.ok) { toast.error(j.error ?? 'Could not load the invoice'); return }
+      const h = j.data as InvoiceHeader
+      setHeader(h)
+
+      // Batches per medicine (one request per distinct medicine), then default each line's batch.
+      const medIds = Array.from(new Set(h.lines.map(l => l.medicineId)))
+      const byMed = new Map<string, BatchOption[]>()
+      await Promise.all(medIds.map(async id => {
+        try {
+          const r = await fetch(`/api/inventory/${encodeURIComponent(id)}`)
+          const mj = await r.json()
+          byMed.set(id, r.ok ? (mj.data?.batches ?? []).map((b: BatchOption) => ({
+            id: b.id, batchNumber: b.batchNumber, expiryDate: b.expiryDate, currentQty: b.currentQty,
+          })) : [])
+        } catch {
+          byMed.set(id, [])
+        }
+      }))
+      const nextBatches: Record<string, BatchOption[]> = {}
+      for (const l of h.lines) nextBatches[l.orderItemId] = byMed.get(l.medicineId) ?? []
+      setBatches(nextBatches)
+      setValue(prev => {
+        const next = { ...prev }
+        for (const l of h.lines) {
+          const list = nextBatches[l.orderItemId]
+          const row = next[l.orderItemId] ?? { checked: false, qty: 0, reason: '' }
+          next[l.orderItemId] = {
+            ...row,
+            batchId: row.batchId ?? defaultBatch(list),
+            restocked: list.length === 0 ? false : row.restocked ?? true,
+          }
+        }
+        return next
+      })
+    } finally {
+      setLoadingInvoice(false)
+    }
+  }, [])
 
   useEffect(() => {
-    if (!customerSearch || customer) return
-    const t = setTimeout(async () => {
-      const res = await fetch(`/api/retailers?search=${encodeURIComponent(customerSearch)}&pageSize=8`)
-      const j = await res.json()
-      setCustomers(j.data ?? [])
-      setShowCustDrop(true)
-    }, 300)
-    return () => clearTimeout(t)
-  }, [customerSearch, customer])
+    if (presetId) loadInvoice(presetId)
+  }, [presetId, loadInvoice])
 
+  // Make the return form stand out: bring its header card to the top when it appears
   useEffect(() => {
-    if (!medSearch) { setMeds([]); return }
-    const t = setTimeout(async () => {
-      const res = await fetch(`/api/inventory?search=${encodeURIComponent(medSearch)}&pageSize=8`)
-      const j = await res.json()
-      setMeds(j.data ?? [])
-      setShowMedDrop(true)
-    }, 300)
-    return () => clearTimeout(t)
-  }, [medSearch])
+    if (header) headerRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }, [header?.orderId]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const addLine = async (med: MedicineHit) => {
-    setMedSearch('')
-    setShowMedDrop(false)
-    const res = await fetch(`/api/inventory/${med.id}`)
-    const j = await res.json()
-    const batches: Batch[] = (j.data?.batches ?? []).map((b: { id: string; batchNumber: string; expiryDate: string; currentQty: number; tradePrice: number }) => ({
-      id: b.id, batchNumber: b.batchNumber, expiryDate: b.expiryDate, currentQty: b.currentQty, tradePrice: Number(b.tradePrice),
-    }))
-    if (batches.length === 0) toast.message(`${med.name} has no batches, so it can only be credited, not returned to stock`)
-    setLines(prev => [...prev, {
-      key: Date.now() + Math.random(),
-      medicineId: med.id,
-      medicineName: med.name,
-      batches,
-      batchId: batches[0]?.id ?? '',
-      quantity: '1',
-      unitPrice: batches[0] ? String(batches[0].tradePrice) : '',
-      restocked: batches.length > 0,
-      reason: '',
-    }])
+  const lines: ChecklistLine[] = useMemo(() => (header?.lines ?? []).map(l => ({
+    id: l.orderItemId,
+    medicineId: l.medicineId,
+    medicineName: l.medicineName,
+    invoicedQty: l.invoicedQty,
+    returnableQty: l.returnableQty,
+    unitPrice: l.netUnitPrice,
+  })), [header])
+
+  const needsApproval = !!header && role === 'SALESMAN'
+    && salesReturnStatus('SALESMAN', new Date(header.invoiceDate), header.ownDelivery) === 'PENDING_APPROVAL'
+
+  const items = checklistToItems(value, lines)
+  const expected = items.reduce((s, it) => {
+    const line = lines.find(l => l.id === it.id)
+    const row = value[it.id]
+    const override = priceEditable && row?.unitPrice !== undefined && row.unitPrice !== '' ? Number(row.unitPrice) : NaN
+    return s + (Number.isFinite(override) ? override : line?.unitPrice ?? 0) * it.qty
+  }, 0)
+
+  const changeInvoice = () => {
+    setHeader(null)
+    setValue({})
+    setBatches({})
+    if (presetId) router.replace('/sales/returns/new')
   }
-
-  const update = (key: number, patch: Partial<Line>) =>
-    setLines(prev => prev.map(l => (l.key === key ? { ...l, ...patch } : l)))
-
-  const changeBatch = (l: Line, batchId: string) => {
-    const b = l.batches.find(x => x.id === batchId)
-    update(l.key, { batchId, unitPrice: b ? String(b.tradePrice) : l.unitPrice })
-  }
-
-  const total = lines.reduce((s, l) => s + (Number(l.quantity) || 0) * (Number(l.unitPrice) || 0), 0)
 
   const submit = async () => {
-    if (!customer) { toast.error('Select a customer'); return }
-    if (lines.length === 0) { toast.error('Add at least one item'); return }
-    for (const l of lines) {
-      const q = Number(l.quantity)
-      if (!Number.isInteger(q) || q <= 0) { toast.error(`${l.medicineName}: enter a whole-number quantity`); return }
-      if (l.unitPrice === '' || Number(l.unitPrice) < 0) { toast.error(`${l.medicineName}: enter a unit price`); return }
-      if (l.restocked && !l.batchId) { toast.error(`${l.medicineName}: choose a batch or untick "Return to stock"`); return }
+    if (!header) return
+    if (items.length === 0) { toast.error('Tick at least one line and enter a quantity'); return }
+    for (const it of items) {
+      const row = value[it.id]
+      if (row.restocked !== false && !row.batchId) {
+        const name = lines.find(l => l.id === it.id)?.medicineName ?? 'Item'
+        toast.error(`${name}: choose a batch or tick "Not restocked"`)
+        return
+      }
+      if (priceEditable && row.unitPrice !== undefined && row.unitPrice !== '' && !(Number(row.unitPrice) >= 0)) {
+        const name = lines.find(l => l.id === it.id)?.medicineName ?? 'Item'
+        toast.error(`${name}: enter a valid credit per unit or leave it blank`)
+        return
+      }
     }
     setSaving(true)
-    const res = await fetch('/api/sales-returns', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        retailerId: customer.id,
-        notes,
-        items: lines.map(l => ({
-          medicineId: l.medicineId,
-          batchId: l.batchId || null,
-          quantity: Number(l.quantity),
-          unitPrice: Number(l.unitPrice),
-          restocked: l.restocked,
-          reason: l.reason,
-        })),
-      }),
-    })
-    const j = await res.json()
-    setSaving(false)
-    if (!res.ok) { toast.error(j.error ?? 'Failed to save return'); return }
-    toast.success(`Return ${j.data.returnNumber} recorded`)
-    router.push('/sales/returns')
+    try {
+      const res = await fetch('/api/sales-returns', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          orderId: header.orderId,
+          notes: notes.trim() || undefined,
+          items: items.map(it => {
+            const row = value[it.id]
+            const restocked = row.restocked !== false
+            return {
+              orderItemId: it.id,
+              quantity: it.qty,
+              restocked,
+              ...(restocked && row.batchId ? { batchId: row.batchId } : {}),
+              ...(it.reason ? { reason: it.reason } : {}),
+              ...(priceEditable && row.unitPrice !== undefined && row.unitPrice !== '' ? { unitPrice: Number(row.unitPrice) } : {}),
+            }
+          }),
+        }),
+      })
+      const j = await res.json().catch(() => ({}))
+      if (!res.ok) { toast.error(j.error ?? 'Failed to save return'); return }
+      if (j.data?.status === 'PENDING_APPROVAL') toast.success('Sent to a manager for approval')
+      else toast.success(`Return ${j.data?.returnNumber ?? ''} recorded`)
+      router.push('/sales/returns')
+    } catch {
+      toast.error('Failed to save return')
+    } finally {
+      setSaving(false)
+    }
   }
 
   return (
-    <div className="space-y-4 max-w-4xl">
+    <div className="space-y-4">
       <div className="flex items-center gap-3">
-        <Link href="/sales/returns"><Button variant="ghost" size="icon"><ArrowLeft size={18} /></Button></Link>
+        <Link href="/sales/returns"><Button variant="ghost" size="icon" aria-label="Back"><ArrowLeft size={18} /></Button></Link>
         <h1 className="text-2xl font-bold">New Sales Return</h1>
       </div>
 
-      <Card>
-        <CardHeader><CardTitle className="text-base">Customer</CardTitle></CardHeader>
-        <CardContent>
-          {customer ? (
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="font-medium">{customer.name}</p>
-                {customer.area && <p className="text-xs text-slate-400">{customer.area.name}</p>}
-              </div>
-              <Button variant="ghost" size="sm" onClick={() => { setCustomer(null); setCustomerSearch('') }}>Change</Button>
-            </div>
-          ) : (
-            <div className="relative">
-              <Input placeholder="Search customer…" value={customerSearch} onChange={e => setCustomerSearch(e.target.value)} />
-              {showCustDrop && customers.length > 0 && (
-                <div className="absolute z-10 mt-1 w-full bg-white border rounded-md shadow-lg max-h-64 overflow-auto">
-                  {customers.map(c => (
-                    <button key={c.id} type="button" className="block w-full text-left px-3 py-2 text-sm hover:bg-slate-50"
-                      onClick={() => { setCustomer(c); setShowCustDrop(false) }}>
-                      {c.name}{c.area ? <span className="text-xs text-slate-400"> · {c.area.name}</span> : null}
-                    </button>
-                  ))}
+      {!header && !loadingInvoice && (
+        <Card>
+          <CardHeader><CardTitle className="text-base">Choose the delivered invoice to return against</CardTitle></CardHeader>
+          <CardContent>
+            <InvoicePicker<InvoiceRow>
+              autoFocus
+              placeholder="Search by invoice number or customer… (↑ ↓ to move, Enter to pick)"
+              fetchUrl={q => `/api/returns/sales/invoices?q=${encodeURIComponent(q)}`}
+              getKey={r => r.orderId}
+              onPick={r => loadInvoice(r.orderId)}
+              render={r => (
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-x-4 gap-y-0.5">
+                  <span className="font-medium">{r.invoiceNumber}</span>
+                  <span className="truncate">{r.retailerName}</span>
+                  <span className="text-slate-500">{formatDate(r.invoiceDate)}</span>
+                  <span className="md:text-right">{formatPKR(r.total)}</span>
                 </div>
               )}
-            </div>
-          )}
-        </CardContent>
-      </Card>
+            />
+          </CardContent>
+        </Card>
+      )}
 
-      <Card>
-        <CardHeader><CardTitle className="text-base">Returned items</CardTitle></CardHeader>
-        <CardContent className="space-y-3">
-          {lines.map(l => (
-            <div key={l.key} className="border rounded-lg p-3 space-y-2">
-              <div className="flex items-center justify-between">
-                <p className="font-medium text-sm">{l.medicineName}</p>
-                <Button variant="ghost" size="icon" className="h-7 w-7 text-red-500"
-                  onClick={() => setLines(prev => prev.filter(x => x.key !== l.key))}>
-                  <Trash2 size={14} />
-                </Button>
-              </div>
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-2 items-end">
-                <div className="col-span-2">
-                  <label className="text-xs text-slate-500">Batch</label>
-                  <select className={selectCls} value={l.batchId} disabled={l.batches.length === 0}
-                    onChange={e => changeBatch(l, e.target.value)}>
-                    {l.batches.length === 0 && <option value="">No batches</option>}
-                    {l.batches.map(b => (
-                      <option key={b.id} value={b.id}>
-                        {b.batchNumber} · exp {formatDate(b.expiryDate)} · {b.currentQty} in stock
-                      </option>
-                    ))}
-                  </select>
+      {loadingInvoice && (
+        <div className="flex items-center gap-2 text-sm text-slate-500 p-4"><Loader2 size={16} className="animate-spin" /> Loading invoice…</div>
+      )}
+
+      {header && (
+        <>
+          <div ref={headerRef} className="scroll-mt-4 rounded-lg border-l-4 border-blue-600 bg-blue-50 p-4">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-x-8 gap-y-2 flex-1">
+                <div>
+                  <p className="text-xs uppercase tracking-wide text-blue-700">Returning against invoice</p>
+                  <p className="text-lg font-bold text-slate-900">{header.invoiceNumber}</p>
                 </div>
                 <div>
-                  <label className="text-xs text-slate-500">Quantity</label>
-                  <Input type="number" min={1} className="h-8 text-sm" value={l.quantity}
-                    onChange={e => update(l.key, { quantity: e.target.value })} />
+                  <p className="text-xs uppercase tracking-wide text-blue-700">Customer</p>
+                  <p className="font-medium">{header.retailerName}</p>
                 </div>
                 <div>
-                  <label className="text-xs text-slate-500">Unit price (credit)</label>
-                  <Input type="number" min={0} step="0.01" className="h-8 text-sm" value={l.unitPrice}
-                    onChange={e => update(l.key, { unitPrice: e.target.value })} />
+                  <p className="text-xs uppercase tracking-wide text-blue-700">Invoice date</p>
+                  <p className="font-medium">{formatDate(header.invoiceDate)}</p>
+                </div>
+                <div>
+                  <p className="text-xs uppercase tracking-wide text-blue-700">Invoice total</p>
+                  <p className="font-medium">{formatPKR(header.total)}</p>
                 </div>
               </div>
-              <div className="flex flex-wrap items-center gap-3">
-                <Input placeholder="Reason (e.g. damaged, expired, wrong item)" className="h-8 text-sm flex-1 min-w-48"
-                  value={l.reason} onChange={e => update(l.key, { reason: e.target.value })} />
-                <label className="flex items-center gap-1.5 text-sm">
-                  <input type="checkbox" checked={l.restocked} disabled={l.batches.length === 0}
-                    onChange={e => update(l.key, { restocked: e.target.checked })} />
-                  Return to stock
-                </label>
-                <span className="text-sm font-medium w-28 text-right">
-                  {formatPKR((Number(l.quantity) || 0) * (Number(l.unitPrice) || 0))}
-                </span>
-              </div>
+              <Button variant="outline" size="sm" onClick={changeInvoice}>Change invoice</Button>
             </div>
-          ))}
-
-          <div className="relative">
-            <Input placeholder="Search medicine to add…" value={medSearch} onChange={e => setMedSearch(e.target.value)} />
-            {showMedDrop && meds.length > 0 && (
-              <div className="absolute z-10 mt-1 w-full bg-white border rounded-md shadow-lg max-h-64 overflow-auto">
-                {meds.map(m => (
-                  <button key={m.id} type="button" className="block w-full text-left px-3 py-2 text-sm hover:bg-slate-50"
-                    onClick={() => addLine(m)}>
-                    {m.name} <span className="text-xs text-slate-400">{m.code}</span>
-                  </button>
-                ))}
+            {needsApproval && (
+              <div className="mt-3 flex items-center gap-2 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-800">
+                <AlertTriangle size={16} /> This return needs manager approval before it takes effect
               </div>
             )}
           </div>
-        </CardContent>
-      </Card>
 
-      <Card>
-        <CardContent className="pt-4 space-y-3">
-          <Input placeholder="Notes (optional)" value={notes} onChange={e => setNotes(e.target.value)} />
-          <div className="flex items-center justify-between">
-            <p className="text-sm text-slate-500">Credited to the customer&apos;s balance</p>
-            <p className="text-lg font-bold">{formatPKR(total)}</p>
-          </div>
-          <div className="flex justify-end gap-2">
-            <Link href="/sales/returns"><Button variant="outline">Cancel</Button></Link>
-            <Button onClick={submit} disabled={saving}>{saving ? 'Saving…' : 'Record Return'}</Button>
-          </div>
-        </CardContent>
-      </Card>
+          <Card>
+            <CardHeader><CardTitle className="text-base">Tick the lines being returned</CardTitle></CardHeader>
+            <CardContent>
+              <ReturnChecklist
+                mode="sales"
+                lines={lines}
+                value={value}
+                onChange={setValue}
+                priceEditable={priceEditable}
+                batches={batches}
+                autoFocusFirst
+                onDone={() => focusById('return-notes')}
+              />
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardContent className="pt-4" data-grid-enter>
+              <div className="grid grid-cols-1 lg:grid-cols-[1fr_auto_auto] gap-4 items-end">
+                <div>
+                  <label className="text-xs text-slate-500" htmlFor="return-notes">Notes (optional)</label>
+                  <Input
+                    id="return-notes"
+                    value={notes}
+                    onChange={e => setNotes(e.target.value)}
+                    onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); focusById('return-submit') } }}
+                  />
+                </div>
+                <div className="lg:text-right">
+                  <p className="text-xs text-slate-500">Expected credit (informational)</p>
+                  <p className="text-lg font-bold">{formatPKR(expected)}</p>
+                  <p className="text-xs text-slate-400">The final credit is computed on the server and includes sales tax.</p>
+                </div>
+                <div className="flex gap-2 justify-end">
+                  <Link href="/sales/returns"><Button variant="outline">Cancel</Button></Link>
+                  <Button id="return-submit" onClick={submit} disabled={saving || items.length === 0}>
+                    {saving ? 'Saving…' : `Record Return${items.length ? ` (${items.length})` : ''}`}
+                  </Button>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </>
+      )}
     </div>
+  )
+}
+
+export default function NewSalesReturnPage() {
+  return (
+    <Suspense>
+      <NewSalesReturnForm />
+    </Suspense>
   )
 }
