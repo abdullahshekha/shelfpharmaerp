@@ -4,6 +4,7 @@ import type { MedicineBatch } from '@prisma/client'
 import { getUserFromRequest } from '@/lib/utils/auth'
 import { syncAfterCommit } from '@/lib/deliveries/sync'
 import { validateReturnLines } from '@/lib/returns/rules'
+import { CONFLICT_MESSAGE, isRetryableConflict } from '@/lib/returns/conflict'
 import { purchaseLineLimit, purchaseReturnedByLine, resolvePurchaseLineBatch } from '@/lib/returns/purchase-lines'
 
 export const dynamic = 'force-dynamic'
@@ -181,10 +182,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     if (e instanceof HttpError) return NextResponse.json({ error: e.message }, { status: e.status })
     const code = (e as { code?: string; meta?: { code?: string } })?.code
     if (code === 'P2028') return NextResponse.json({ error: 'Server busy, please retry' }, { status: 503 })
-    const msg = String((e as Error)?.message ?? '')
-    if (code === '40P01' || (e as { meta?: { code?: string } })?.meta?.code === '40P01' || msg.includes('deadlock detected')) {
-      return NextResponse.json({ error: 'Conflicting update, please retry' }, { status: 409 })
-    }
+    if (isRetryableConflict(e)) return NextResponse.json({ error: CONFLICT_MESSAGE }, { status: 409 })
     throw e
   }
 }

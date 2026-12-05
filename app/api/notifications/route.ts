@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { getUserFromRequest } from '@/lib/utils/auth'
+import { badgeCount } from '@/lib/returns/notification-count'
 
 export const dynamic = 'force-dynamic'
 
@@ -9,8 +10,11 @@ export async function GET(req: NextRequest) {
   if (!id || id === 'env-admin') {
     // env-admin: count pending approvals as notifications
     if (role === 'ADMIN') {
-      const count = await prisma.deleteApproval.count({ where: { status: 'PENDING' } })
-      return NextResponse.json({ data: [], unreadCount: count })
+      const [count, returns] = await Promise.all([
+        prisma.deleteApproval.count({ where: { status: 'PENDING' } }),
+        prisma.salesReturn.count({ where: { status: 'PENDING_APPROVAL' } }),
+      ])
+      return NextResponse.json({ data: [], unreadCount: badgeCount('ADMIN', { ownUnread: 0, deleteApprovalsPending: count, salesReturnsPending: returns }) })
     }
     return NextResponse.json({ data: [], unreadCount: 0 })
   }
@@ -26,13 +30,15 @@ export async function GET(req: NextRequest) {
 
   const unreadCount = await prisma.notification.count({ where: { employeeId: id, read: false } })
 
-  // Also add pending approval count for admins
-  let pendingApprovals = 0
-  if (role === 'ADMIN') {
-    pendingApprovals = await prisma.deleteApproval.count({ where: { status: 'PENDING' } })
-  }
+  // Also add pending approvals: delete requests (ADMIN only) and sales returns (ADMIN + MANAGER)
+  const deleteApprovalsPending = role === 'ADMIN' ? await prisma.deleteApproval.count({ where: { status: 'PENDING' } }) : 0
+  const salesReturnsPending =
+    role === 'ADMIN' || role === 'MANAGER' ? await prisma.salesReturn.count({ where: { status: 'PENDING_APPROVAL' } }) : 0
 
-  return NextResponse.json({ data: notifications, unreadCount: unreadCount + pendingApprovals })
+  return NextResponse.json({
+    data: notifications,
+    unreadCount: badgeCount(role, { ownUnread: unreadCount, deleteApprovalsPending, salesReturnsPending }),
+  })
 }
 
 export async function PATCH(req: NextRequest) {

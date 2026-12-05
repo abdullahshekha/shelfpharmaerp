@@ -16,6 +16,7 @@ import { generateSalesReturnNumber } from '@/lib/utils/format'
 import { returnableQty, salesReturnStatus, validateReturnLines } from './rules'
 import { salesReturnedByLine } from './sales-lines'
 import { computeReturnCredits, isOverReturnError } from './credit'
+import { aggregateRestock } from './restock-order'
 
 export { capCredit, computeReturnCredits, isOverReturnError } from './credit'
 
@@ -40,6 +41,13 @@ export const SALES_RETURN_REVIEW_ROLES = ['ADMIN', 'MANAGER']
 const TX_OPTS = { maxWait: 10000, timeout: 15000 }
 const round2 = (n: number) => Math.round(n * 100) / 100
 type Tx = Prisma.TransactionClient
+
+/** Increments batches in ascending (medicineId, batchId) order, one update per batch (deadlock hygiene). */
+async function restockBatches(tx: Tx, lines: { medicineId: string; batchId: string; quantity: number }[]): Promise<void> {
+  for (const r of aggregateRestock(lines)) {
+    await tx.medicineBatch.update({ where: { id: r.batchId }, data: { currentQty: { increment: r.quantity } } })
+  }
+}
 
 async function lockOrder(tx: Tx, orderId: string): Promise<void> {
   await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${'SRET_ORDER:' + orderId}))`
@@ -196,11 +204,7 @@ export async function createSalesReturn(input: CreateSalesReturnInput, actor: Re
     })
 
     if (status === 'APPROVED') {
-      for (const l of rows) {
-        if (l.restocked && l.batchId) {
-          await tx.medicineBatch.update({ where: { id: l.batchId }, data: { currentQty: { increment: l.quantity } } })
-        }
-      }
+      await restockBatches(tx, rows.filter((l) => l.restocked && l.batchId).map((l) => ({ medicineId: l.medicineId, batchId: l.batchId as string, quantity: l.quantity })))
     }
     return { ...created, invoiceNumber: invoice.invoiceNumber }
   }, TX_OPTS)
@@ -261,7 +265,7 @@ export async function reviewSalesReturn(
         returnDate: true,
         totalAmount: true,
         requestedById: true,
-        items: { select: { orderItemId: true, quantity: true, batchId: true, restocked: true } },
+        items: { select: { orderItemId: true, medicineId: true, quantity: true, batchId: true, restocked: true } },
       },
     })
     if (!ret) throw new ReturnError(404, 'Sales return not found')
@@ -279,11 +283,13 @@ export async function reviewSalesReturn(
         throw new ReturnError(409, 'Cannot approve: total returns would exceed the invoice total')
       }
       await assertReturnPostable(tx, ret.returnDate)
+      const restock: { medicineId: string; batchId: string; quantity: number }[] = []
       for (const i of ret.items) {
         if (!i.restocked) continue
         if (!i.batchId) throw new ReturnError(409, 'Cannot approve: a restocked line has lost its stock batch')
-        await tx.medicineBatch.update({ where: { id: i.batchId }, data: { currentQty: { increment: i.quantity } } })
+        restock.push({ medicineId: i.medicineId, batchId: i.batchId, quantity: i.quantity })
       }
+      await restockBatches(tx, restock)
     }
     return { returnNumber: ret.returnNumber, requestedById: ret.requestedById }
   }, TX_OPTS)

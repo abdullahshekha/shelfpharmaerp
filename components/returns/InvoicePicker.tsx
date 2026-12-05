@@ -158,7 +158,7 @@ export function InvoicePicker<T>({ fetchUrl, render, onPick, autoFocus, placehol
               className={`px-3 py-2 text-sm cursor-pointer border-b last:border-b-0 ${pending ? 'opacity-50 ' : ''}${i === active ? 'bg-blue-50 ring-1 ring-inset ring-blue-300' : 'hover:bg-slate-50'}`}
               onMouseEnter={() => setActive(i)}
               onMouseDown={e => e.preventDefault()}
-              onClick={() => pick(row)}
+              onClick={() => { if (pending) return; pick(row) }}
             >
               {render(row)}
             </li>
