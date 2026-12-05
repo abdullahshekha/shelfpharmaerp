@@ -36,7 +36,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
     where: { orderId: id },
     orderBy: { returnDate: 'asc' },
     select: {
-      id: true, returnNumber: true, totalAmount: true, stockAcknowledgedAt: true, status: true,
+      id: true, returnNumber: true, totalAmount: true, stockAcknowledgedAt: true, status: true, deliveryId: true,
       items: { select: { id: true, quantity: true, reason: true, medicine: { select: { name: true } } } },
     },
   })

@@ -9,6 +9,7 @@ import { formatPKR, formatDate, formatDateTime } from '@/lib/utils/format'
 import { Input } from '@/components/ui/input'
 import { ArrowLeft, Trash2, Pencil, X, Undo2 } from 'lucide-react'
 import Link from 'next/link'
+import { showStockAckBadge, showStockReceivedBadge } from '@/lib/returns/stock-badge'
 import { toast } from 'sonner'
 import OrderHistory from '@/components/audit/OrderHistory'
 import { ORDER_STATUS_LABEL, orderStatusColor, orderStatusLabel } from '@/lib/orders/status'
@@ -51,7 +52,7 @@ interface Order {
     outcome?: string | null; outcomeReason?: string | null; outcomeAt?: string | null
     collections?: { id: string; method: string; amount: number | string; pictureUrl: string; acknowledgedAt: string | null }[]
   } | null
-  salesReturns?: { id: string; returnNumber: string; totalAmount: number | string; stockAcknowledgedAt: string | null; status?: string; items: { id: string; quantity: number; reason: string | null; medicine: { name: string } }[] }[]
+  salesReturns?: { id: string; returnNumber: string; totalAmount: number | string; stockAcknowledgedAt: string | null; status?: string; deliveryId?: string | null; items: { id: string; quantity: number; reason: string | null; medicine: { name: string } }[] }[]
   whatsappOrder: { imageUrl: string } | null
 }
 
@@ -294,9 +295,8 @@ export default function OrderDetailPage() {
                 </ul>
                 {r.status === 'PENDING_APPROVAL' && <Badge className="text-xs bg-amber-100 text-amber-800 mr-1">Pending approval</Badge>}
                 {r.status === 'REJECTED' && <Badge className="text-xs bg-red-100 text-red-800 mr-1">Rejected</Badge>}
-                <Badge className={`text-xs ${r.stockAcknowledgedAt ? 'bg-green-100 text-green-700' : 'bg-orange-100 text-orange-700'}`}>
-                  {r.stockAcknowledgedAt ? 'Stock received' : 'Stock not yet acknowledged'}
-                </Badge>
+                {showStockReceivedBadge(r) && <Badge className="text-xs bg-green-100 text-green-700">Stock received</Badge>}
+                {showStockAckBadge(r) && <Badge className="text-xs bg-orange-100 text-orange-700">Stock not yet acknowledged</Badge>}
               </div>
             ))}
             {order.invoice && (
