@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { Input } from '@/components/ui/input'
 import { Search, Loader2 } from 'lucide-react'
+import { canPickOnEnter } from './picker-state'
 
 interface InvoicePickerProps<T> {
   /** URL to fetch for a search string; the response is `{ data: T[] }`. */
@@ -33,6 +34,9 @@ export function InvoicePicker<T>({ fetchUrl, render, onPick, autoFocus, placehol
   const [active, setActive] = useState(0)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  // True from the moment the text changes until the response for the LATEST request arrives (ok or error):
+  // until then the visible rows belong to an older query and Enter must not pick from them.
+  const [pending, setPending] = useState(true)
   const reqId = useRef(0)
   const listRef = useRef<HTMLUListElement>(null)
   const containerRef = useRef<HTMLDivElement>(null)
@@ -43,6 +47,7 @@ export function InvoicePicker<T>({ fetchUrl, render, onPick, autoFocus, placehol
 
   useEffect(() => {
     const id = ++reqId.current
+    setPending(true)
     const t = setTimeout(async () => {
       setLoading(true)
       setError(null)
@@ -52,6 +57,7 @@ export function InvoicePicker<T>({ fetchUrl, render, onPick, autoFocus, placehol
         if (id !== reqId.current) return
         if (!res.ok) {
           setRows([])
+          setActive(0)
           setError(j.error ?? 'Could not load invoices')
         } else {
           setRows(j.data ?? [])
@@ -60,7 +66,7 @@ export function InvoicePicker<T>({ fetchUrl, render, onPick, autoFocus, placehol
       } catch {
         if (id === reqId.current) { setRows([]); setError('Could not load invoices') }
       } finally {
-        if (id === reqId.current) setLoading(false)
+        if (id === reqId.current) { setLoading(false); setPending(false) }
       }
     }, DEBOUNCE_MS)
     return () => clearTimeout(t)
@@ -99,7 +105,8 @@ export function InvoicePicker<T>({ fetchUrl, render, onPick, autoFocus, placehol
       setActive(i => Math.max(0, i - 1))
     } else if (e.key === 'Enter') {
       e.preventDefault()
-      if (open && rows.length) pick(rows[active])
+      if (pending) return // stale rows from the previous query: wait for the current search
+      if (canPickOnEnter({ pending, open, rowCount: rows.length, active })) pick(rows[active])
       else setOpen(true)
     } else if (e.key === 'Escape') {
       if (open) { e.preventDefault(); setOpen(false) }
@@ -124,7 +131,7 @@ export function InvoicePicker<T>({ fetchUrl, render, onPick, autoFocus, placehol
           className="pl-9 h-10"
           placeholder={placeholder ?? 'Search by invoice number or name…'}
           value={q}
-          onChange={e => { setQ(e.target.value); setOpen(true) }}
+          onChange={e => { setQ(e.target.value); setPending(true); setOpen(true) }}
           onFocus={() => setOpen(true)}
           onKeyDown={onKeyDown}
         />
@@ -135,8 +142,12 @@ export function InvoicePicker<T>({ fetchUrl, render, onPick, autoFocus, placehol
           ref={listRef}
           id={listId}
           role="listbox"
+          aria-busy={pending}
           className="absolute z-20 mt-1 w-full bg-white border rounded-md shadow-lg max-h-80 overflow-auto"
         >
+          {pending && (
+            <li className="px-3 py-1.5 text-xs text-slate-500 bg-slate-50 border-b">Searching…</li>
+          )}
           {rows.map((row, i) => (
             <li
               key={getKey(row, i)}
@@ -144,7 +155,7 @@ export function InvoicePicker<T>({ fetchUrl, render, onPick, autoFocus, placehol
               data-index={i}
               role="option"
               aria-selected={i === active}
-              className={`px-3 py-2 text-sm cursor-pointer border-b last:border-b-0 ${i === active ? 'bg-blue-50 ring-1 ring-inset ring-blue-300' : 'hover:bg-slate-50'}`}
+              className={`px-3 py-2 text-sm cursor-pointer border-b last:border-b-0 ${pending ? 'opacity-50 ' : ''}${i === active ? 'bg-blue-50 ring-1 ring-inset ring-blue-300' : 'hover:bg-slate-50'}`}
               onMouseEnter={() => setActive(i)}
               onMouseDown={e => e.preventDefault()}
               onClick={() => pick(row)}
@@ -152,7 +163,7 @@ export function InvoicePicker<T>({ fetchUrl, render, onPick, autoFocus, placehol
               {render(row)}
             </li>
           ))}
-          {!loading && !error && rows.length === 0 && (
+          {!pending && !error && rows.length === 0 && (
             <li className="px-3 py-2 text-sm text-slate-400">No matching invoices</li>
           )}
           {error && <li className="px-3 py-2 text-sm text-red-600">{error}</li>}
