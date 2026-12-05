@@ -15,9 +15,9 @@ import { syncAfterCommit } from '@/lib/deliveries/sync'
 import { generateSalesReturnNumber } from '@/lib/utils/format'
 import { returnableQty, salesReturnStatus, validateReturnLines } from './rules'
 import { salesReturnedByLine } from './sales-lines'
-import { capCredit, isOverReturnError } from './credit'
+import { computeReturnCredits, isOverReturnError } from './credit'
 
-export { capCredit, isOverReturnError } from './credit'
+export { capCredit, computeReturnCredits, isOverReturnError } from './credit'
 
 export class ReturnError extends Error {
   constructor(public status: number, message: string) {
@@ -60,7 +60,7 @@ async function loadReturnState(tx: Tx, orderId: string, excludeReturnId?: string
       orderNumber: true,
       invoice: { select: { invoiceNumber: true, invoiceDate: true, totalAmount: true } },
       delivery: { select: { driverId: true } },
-      items: { select: { id: true, medicineId: true, quantity: true, unitPrice: true, offerPercent: true } },
+      items: { select: { id: true, medicineId: true, quantity: true, lineTotal: true, salesTaxAmount: true } },
     },
   })
   if (!order) throw new ReturnError(404, 'Order not found')
@@ -146,30 +146,36 @@ export async function createSalesReturn(input: CreateSalesReturnInput, actor: Re
         if (batch.medicineId !== line.medicineId) throw new ReturnError(400, 'Batch does not belong to the returned medicine')
         batchId = batch.id
       }
-      const net = round2(Number(line.unitPrice) * (1 - Number(line.offerPercent) / 100))
-      let unitPrice = net
       // A salesman's unitPrice is ignored (spec call 3); ADMIN/MANAGER may override the credit per unit.
+      let overrideUnitPrice: number | undefined
       if (canSetPrice && it.unitPrice !== undefined && it.unitPrice !== null && String(it.unitPrice) !== '') {
-        unitPrice = Number(it.unitPrice)
-        if (!Number.isFinite(unitPrice) || unitPrice < 0) throw new ReturnError(400, 'Each item needs a valid unit price')
-        unitPrice = round2(unitPrice)
+        overrideUnitPrice = Number(it.unitPrice)
+        if (!Number.isFinite(overrideUnitPrice) || overrideUnitPrice < 0) throw new ReturnError(400, 'Each item needs a valid unit price')
       }
       return {
-        orderItemId: line.id,
-        medicineId: line.medicineId,
-        batchId,
-        quantity: it.quantity,
-        unitPrice,
-        lineTotal: round2(unitPrice * it.quantity),
-        restocked,
-        reason: typeof it.reason === 'string' && it.reason.trim() ? it.reason.trim().slice(0, 500) : null,
+        credit: {
+          item: { quantity: line.quantity, lineTotal: Number(line.lineTotal), salesTaxAmount: Number(line.salesTaxAmount) },
+          qty: it.quantity,
+          overrideUnitPrice,
+        },
+        row: {
+          orderItemId: line.id,
+          medicineId: line.medicineId,
+          batchId,
+          quantity: it.quantity,
+          unitPrice: 0,
+          lineTotal: 0,
+          restocked,
+          reason: typeof it.reason === 'string' && it.reason.trim() ? it.reason.trim().slice(0, 500) : null,
+        },
       }
     })
 
-    // Cumulative credit of the order never exceeds the stored invoice total (the last lines are trimmed first).
-    const capped = capCredit(lines, invoiceTotal, earlierCredit)
-    lines.forEach((l, i) => (l.lineTotal = capped[i]))
-    const totalAmount = round2(capped.reduce((s, v) => s + v, 0))
+    // Default credit = proportional share of the stored lineTotal + salesTaxAmount (same rule as the delivery-outcome
+    // path); cumulative credit of the order never exceeds the stored invoice total (the last lines are trimmed first).
+    const credits = computeReturnCredits(lines.map((l) => l.credit), invoiceTotal, earlierCredit)
+    const rows = lines.map((l, i) => ({ ...l.row, unitPrice: credits[i].unitPrice, lineTotal: credits[i].lineTotal }))
+    const totalAmount = round2(rows.reduce((s, r) => s + r.lineTotal, 0))
 
     const status = salesReturnStatus(actor.role, invoice.invoiceDate, !!actor.id && order.delivery?.driverId === actor.id)
     if (status === 'APPROVED') await assertReturnPostable(tx, returnDate)
@@ -184,13 +190,13 @@ export async function createSalesReturn(input: CreateSalesReturnInput, actor: Re
         orderId: order.id,
         status,
         requestedById: actor.id || null,
-        items: { create: lines },
+        items: { create: rows },
       },
       select: { id: true, status: true, returnNumber: true },
     })
 
     if (status === 'APPROVED') {
-      for (const l of lines) {
+      for (const l of rows) {
         if (l.restocked && l.batchId) {
           await tx.medicineBatch.update({ where: { id: l.batchId }, data: { currentQty: { increment: l.quantity } } })
         }
