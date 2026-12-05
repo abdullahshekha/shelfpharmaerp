@@ -9,6 +9,10 @@ import {
   collectionPaymentMethod,
   planReturnRestock,
   orderReturnBlock,
+  isBlockingReturnStatus,
+  BLOCKING_RETURN_WHERE,
+  orderEditBlock,
+  EDIT_RETURN_MESSAGE,
   acknowledgedCollectionDeleteBlock,
   ORDER_RETURN_BLOCK_MESSAGE,
   ACK_COLLECTION_DELETE_MESSAGE,
@@ -199,6 +203,20 @@ test('orderReturnBlock', () => {
   assert.equal(orderReturnBlock(0), null)
   assert.equal(orderReturnBlock(1), ORDER_RETURN_BLOCK_MESSAGE)
   assert.equal(ORDER_RETURN_BLOCK_MESSAGE, 'Order has a return; cannot cancel/delete')
+})
+
+test('a REJECTED return never blocks cancel / delete / admin edit; PENDING_APPROVAL and APPROVED do', () => {
+  assert.equal(isBlockingReturnStatus('REJECTED'), false)
+  assert.equal(isBlockingReturnStatus('PENDING_APPROVAL'), true)
+  assert.equal(isBlockingReturnStatus('APPROVED'), true)
+  assert.deepEqual(BLOCKING_RETURN_WHERE, { status: { not: 'REJECTED' } })
+  const count = (statuses: string[]) => statuses.filter(isBlockingReturnStatus).length
+  assert.equal(orderReturnBlock(count(['REJECTED', 'REJECTED'])), null)
+  assert.equal(orderReturnBlock(count(['REJECTED', 'PENDING_APPROVAL'])), ORDER_RETURN_BLOCK_MESSAGE)
+  assert.equal(orderReturnBlock(count(['APPROVED'])), ORDER_RETURN_BLOCK_MESSAGE)
+  assert.equal(orderEditBlock({ outcome: null, collectionCount: 0, deliveryReturnCount: count(['REJECTED']) }), null)
+  assert.equal(orderEditBlock({ outcome: null, collectionCount: 0, deliveryReturnCount: count(['APPROVED']) }), EDIT_RETURN_MESSAGE)
+  assert.equal(EDIT_RETURN_MESSAGE, 'This order has a return; it cannot be edited')
 })
 
 test('acknowledgedCollectionDeleteBlock', () => {

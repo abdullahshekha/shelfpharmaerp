@@ -123,7 +123,7 @@ export async function recordOutcome(deliveryId: string, actor: Actor, input: Rec
     // exactly the STORED invoice total; no return can credit more than the invoice total less earlier credits against
     // this order.
     const invoiceTotalPaisa = toPaisa(Number(invoice.totalAmount))
-    const earlier = await tx.salesReturn.findMany({ where: { orderId: order.id }, select: { totalAmount: true } })
+    const earlier = await tx.salesReturn.findMany({ where: { orderId: order.id, status: { not: 'REJECTED' } }, select: { totalAmount: true } })
     const earlierCredits = earlier.reduce((s, r) => s + toPaisa(Number(r.totalAmount)), 0)
     const returnOpts = { invoiceTotalPaisa, capPaisa: Math.max(0, invoiceTotalPaisa - earlierCredits) }
     const returned =

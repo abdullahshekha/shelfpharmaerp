@@ -87,8 +87,19 @@ export const ORDER_RETURN_BLOCK_MESSAGE = 'Order has a return; cannot cancel/del
 export const ACK_COLLECTION_DELETE_MESSAGE = 'Paid by acknowledged collection; cannot delete.'
 
 /**
- * An order with any delivery-linked sales return cannot be cancelled, un-delivered or hard-deleted: unacknowledged
- * returned stock would restock twice and an acknowledged one would leave its restock ledger entry orphaned.
+ * Which sales returns of an order block cancel / delete / un-deliver / admin edit: every one that is not REJECTED
+ * (APPROVED and PENDING_APPROVAL block; a rejected return changed nothing, so it never blocks). Use the Prisma filter
+ * BLOCKING_RETURN_WHERE in count queries; isBlockingReturnStatus is the same rule for a single status.
+ */
+export const BLOCKING_RETURN_WHERE = { status: { not: 'REJECTED' } } as const
+export function isBlockingReturnStatus(status: string): boolean {
+  return status !== 'REJECTED'
+}
+
+/**
+ * An order with any blocking sales return (delivery-linked or invoice-linked, see BLOCKING_RETURN_WHERE) cannot be
+ * cancelled, un-delivered or hard-deleted: unacknowledged returned stock would restock twice and an acknowledged or
+ * approved one would leave its restock ledger entry orphaned.
  */
 export function orderReturnBlock(deliveryReturnCount: number): string | null {
   return deliveryReturnCount > 0 ? ORDER_RETURN_BLOCK_MESSAGE : null
@@ -115,7 +126,7 @@ export function orderCollectionBlock(collections: { acknowledgedAt: Date | null 
 
 export const EDIT_OUTCOME_MESSAGE = 'This delivery already has a recorded outcome; the order cannot be edited (use a Sales Return)'
 export const EDIT_COLLECTION_MESSAGE = 'This order has a delivery collection; it cannot be edited'
-export const EDIT_RETURN_MESSAGE = 'This order has a delivery return; it cannot be edited'
+export const EDIT_RETURN_MESSAGE = 'This order has a return; it cannot be edited'
 
 /**
  * Admin quantity/price edit guard: once an outcome has been recorded (any but an ON_HOLD left from an earlier trip),

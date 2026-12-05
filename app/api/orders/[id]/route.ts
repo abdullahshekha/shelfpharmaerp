@@ -7,7 +7,7 @@ import { deductFefo, blendUnitCost, restockFefo, adjustDeductedQty, restockOnDec
 import { AccountingError } from '@/lib/accounting/core'
 import { syncAllSafe } from '@/lib/accounting/sync'
 import { canViewOrder } from '@/lib/orders/access'
-import { orderEditBlock } from '@/lib/deliveries/acknowledge-rules'
+import { BLOCKING_RETURN_WHERE, orderEditBlock } from '@/lib/deliveries/acknowledge-rules'
 import { cancelOrder, hardDeleteOrder, isStockOutStatus } from '@/lib/orders/lifecycle'
 
 export const dynamic = 'force-dynamic'
@@ -104,7 +104,7 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
     const block = orderEditBlock({
       outcome: delivery?.outcome,
       collectionCount: await tx.deliveryCollection.count({ where: { orderId: id } }),
-      deliveryReturnCount: await tx.salesReturn.count({ where: { orderId: id } }),
+      deliveryReturnCount: await tx.salesReturn.count({ where: { orderId: id, ...BLOCKING_RETURN_WHERE } }),
     })
     if (block) throw new AccountingError(409, block)
     // Re-read the items inside the transaction (quantity / deductedQty / unitCost must be current for the stock delta).

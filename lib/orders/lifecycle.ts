@@ -18,7 +18,7 @@ import { clearedChequeDeleteBlock } from '@/lib/pdc/rules'
 import { STOCK_OUT_STATUSES } from '@/lib/orders/status'
 import { stillDeductedQty } from '@/lib/deliveries/assign-rules'
 import { syncAfterCommit } from '@/lib/deliveries/sync'
-import { orderCollectionBlock, orderReturnBlock } from '@/lib/deliveries/acknowledge-rules'
+import { BLOCKING_RETURN_WHERE, orderCollectionBlock, orderReturnBlock } from '@/lib/deliveries/acknowledge-rules'
 
 type Tx = Parameters<Parameters<typeof prisma.$transaction>[0]>[0]
 
@@ -74,7 +74,7 @@ export async function undeliverInTx(tx: Tx, orderId: string, status: string): Pr
   const locked = await tx.$queryRaw<{ status: string }[]>`SELECT "status" FROM "Order" WHERE "id" = ${orderId} FOR UPDATE`
   const from = locked[0]?.status
   if (!from) return null
-  // Under the row lock: an order with a delivery-linked return is never cancelled / un-delivered / deleted.
+  // Under the row lock: an order with a (non-rejected) return is never cancelled / un-delivered / deleted.
   await assertNoDeliveryReturn(tx, orderId)
   await assertNoDeliveryCollection(tx, orderId, 'cancel')
   if (!isStockOutStatus(from)) return null
@@ -86,12 +86,12 @@ export async function undeliverInTx(tx: Tx, orderId: string, status: string): Pr
 }
 
 /**
- * Refuses (AccountingError 409, so a MANAGER approval stays PENDING) when the order has any delivery-linked sales
- * return, acknowledged or not: unacknowledged returned stock would be restocked twice (here and at acknowledgement),
+ * Refuses (AccountingError 409, so a MANAGER approval stays PENDING) when the order has any non-REJECTED sales
+ * return (delivery-linked or invoice-linked, acknowledged or not): unacknowledged returned stock would be restocked twice (here and at acknowledgement),
  * and an acknowledged one would leave its restock ledger entry orphaned. Call with the Order row locked.
  */
 export async function assertNoDeliveryReturn(tx: Tx, orderId: string): Promise<void> {
-  const n = await tx.salesReturn.count({ where: { orderId } })
+  const n = await tx.salesReturn.count({ where: { orderId, ...BLOCKING_RETURN_WHERE } })
   const block = orderReturnBlock(n)
   if (block) throw new AccountingError(409, block)
 }
