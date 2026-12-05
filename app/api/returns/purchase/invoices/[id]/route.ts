@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { getUserFromRequest } from '@/lib/utils/auth'
-import { purchaseReturnedByLine } from '@/lib/returns/purchase-lines'
+import { purchaseLineLimit, purchaseReturnedByLine, resolvePurchaseLineBatch } from '@/lib/returns/purchase-lines'
 
 export const dynamic = 'force-dynamic'
 
@@ -36,12 +36,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
     : []
 
   const lines = invoice.items.map((i) => {
-    const batch =
-      i.batch ??
-      legacyBatches.find(
-        (b) => b.medicineId === i.medicineId && b.batchNumber === i.batchNumber && b.expiryDate.getTime() === i.expiryDate.getTime(),
-      ) ??
-      null
+    const batch = resolvePurchaseLineBatch(i, legacyBatches)
     const invoicedQty = i.quantity + i.bonusQuantity
     const base = {
       purchaseInvoiceItemId: i.id,
@@ -53,8 +48,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
       purchasePrice: Number(i.purchasePrice),
     }
     if (!batch) return { ...base, returnableQty: 0, blockedReason: 'Stock batch not found' }
-    const remaining = Math.max(0, invoicedQty - (returned.get(i.id) ?? 0))
-    return { ...base, returnableQty: Math.min(remaining, batch.currentQty) }
+    return { ...base, returnableQty: purchaseLineLimit(invoicedQty, returned.get(i.id) ?? 0, batch.currentQty) }
   })
 
   return NextResponse.json({
