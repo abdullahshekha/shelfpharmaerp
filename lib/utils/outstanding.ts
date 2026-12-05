@@ -55,7 +55,7 @@ export async function loadReceivableOutstanding(db: InvoiceDb, retailerId?: stri
     where: { ...(retailerId && { retailerId }), status: { in: [...OUTSTANDING_STATUSES] } },
     select: { retailerId: true, status: true, totalAmount: true, payments: { select: { amount: true } } },
   })) as OutstandingInvoice[]
-  const credits = await db.salesReturn.aggregate({ where: retailerId ? { retailerId } : {}, _sum: { totalAmount: true } })
+  const credits = await db.salesReturn.aggregate({ where: { status: 'APPROVED', ...(retailerId && { retailerId }) }, _sum: { totalAmount: true } })
   const returnCredits = Number(credits._sum?.totalAmount ?? 0)
   return { invoices, returnCredits, outstanding: outstandingRupees(invoices, returnCredits) }
 }

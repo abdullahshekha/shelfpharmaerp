@@ -612,7 +612,7 @@ model SalesReturn {
   deliveryId   String?
   stockAcknowledgedAt   DateTime?
   stockAcknowledgedById String?
-  status       String            @default("APPROVED") // PENDING | APPROVED | REJECTED
+  status       String            @default("APPROVED") // PENDING_APPROVAL | APPROVED | REJECTED
   requestedById String?
   reviewedById  String?
   reviewedAt    DateTime?

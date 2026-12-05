@@ -53,7 +53,7 @@ export async function GET() {
   }
 
   // Return credits aren't tied to invoices, so buckets stay gross; per customer we show the credit and a net total.
-  const credits = await prisma.salesReturn.groupBy({ by: ['retailerId'], _sum: { totalAmount: true } })
+  const credits = await prisma.salesReturn.groupBy({ by: ['retailerId'], where: { status: 'APPROVED' }, _sum: { totalAmount: true } })
   const creditMap = new Map(credits.map(c => [c.retailerId, Number(c._sum.totalAmount ?? 0)]))
 
   const retailers = Array.from(byRetailer.values())

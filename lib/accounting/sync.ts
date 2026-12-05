@@ -103,7 +103,8 @@ async function load(tx: Tx, type: SourceType, id: string): Promise<Loaded> {
     }
     case 'SALES_RETURN': {
       const r = await tx.salesReturn.findUnique({ where: { id }, include: { items: { include: { batch: { select: { purchasePrice: true } } } } } })
-      if (!r) return null
+      // Only approved returns post; a pending/rejected one (or one flipped away from approved) loads as null, so any existing entries are removed.
+      if (!r || r.status !== 'APPROVED') return null
       return {
         date: r.returnDate,
         entries: buildSalesReturn({
@@ -352,6 +353,11 @@ function emptyReport(goLive: Date | null): RebuildReport {
   return { goLiveDate: goLive ? goLive.toISOString() : null, done: true, next: null, total: 0, posted: 0, removed: 0, unchanged: 0, skipped: [], errors: [], byType, orphansRemoved: 0 }
 }
 
+/** Rebuild/orphan filter for sales returns: dated on/after go-live and approved (pending/rejected never post). */
+export function salesReturnRebuildWhere(from: Date) {
+  return { returnDate: { gte: from }, status: 'APPROVED' }
+}
+
 /** Where-clause selecting the records of a type that qualify for the ledger (dated on/after go-live). */
 function qualifying(type: SourceType, from: Date): any {
   switch (type) {
@@ -363,7 +369,7 @@ function qualifying(type: SourceType, from: Date): any {
     case 'PAYMENT':
       return { paymentDate: { gte: from } }
     case 'SALES_RETURN':
-      return { returnDate: { gte: from } }
+      return salesReturnRebuildWhere(from)
     case 'PURCHASE_INVOICE':
       return { invoiceDate: { gte: from } }
     case 'SUPPLIER_PAYMENT':

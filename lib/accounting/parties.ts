@@ -57,7 +57,7 @@ export async function loadPartyBalances(kind: PartyKind): Promise<{ accountId: s
           WHERE i.status <> 'PAID' GROUP BY i."supplierId"`
   const returnRows =
     kind === 'receivable'
-      ? await prisma.salesReturn.groupBy({ by: ['retailerId'], _sum: { totalAmount: true } }).then((r) => r.map((x) => ({ id: x.retailerId, amount: x._sum.totalAmount })))
+      ? await prisma.salesReturn.groupBy({ by: ['retailerId'], where: { status: 'APPROVED' }, _sum: { totalAmount: true } }).then((r) => r.map((x) => ({ id: x.retailerId, amount: x._sum.totalAmount })))
       : await prisma.supplierReturn.groupBy({ by: ['supplierId'], _sum: { totalAmount: true } }).then((r) => r.map((x) => ({ id: x.supplierId, amount: x._sum.totalAmount })))
 
   const ledger = new Map<string, number>()

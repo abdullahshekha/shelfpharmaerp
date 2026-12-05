@@ -13,12 +13,15 @@ export async function GET(req: NextRequest) {
   const to = searchParams.get('to') ?? ''
 
   const returns = await prisma.salesReturn.findMany({
-    where: (from || to) ? {
-      returnDate: {
-        ...(from && { gte: new Date(from) }),
-        ...(to && { lt: new Date(new Date(to).getTime() + 86400000) }),
-      },
-    } : {},
+    where: {
+      status: 'APPROVED',
+      ...((from || to) && {
+        returnDate: {
+          ...(from && { gte: new Date(from) }),
+          ...(to && { lt: new Date(new Date(to).getTime() + 86400000) }),
+        },
+      }),
+    },
     include: {
       retailer: { select: { name: true } },
       items: { include: { medicine: { select: { name: true } } } },
