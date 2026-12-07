@@ -23,9 +23,9 @@ export async function GET(req: NextRequest) {
   })
 
   const now = Date.now()
-  const valuationRows: { code: string; name: string; manufacturer: string; qty: number; costValue: number; tradeValue: number }[] = []
-  const lowStock: { code: string; name: string; manufacturer: string; stock: number; minStockLevel: number }[] = []
-  const expiry: { code: string; name: string; batchNumber: string; expiryDate: string; daysLeft: number; qty: number; costValue: number; expired: boolean }[] = []
+  const valuationRows: { id: string; code: string; name: string; manufacturer: string; qty: number; costValue: number; tradeValue: number }[] = []
+  const lowStock: { id: string; code: string; name: string; manufacturer: string; stock: number; minStockLevel: number }[] = []
+  const expiry: { id: string; code: string; name: string; batchNumber: string; expiryDate: string; daysLeft: number; qty: number; costValue: number; expired: boolean }[] = []
 
   for (const m of medicines) {
     const mfr = m.manufacturer?.name ?? 'Unknown'
@@ -38,14 +38,14 @@ export async function GET(req: NextRequest) {
       const daysLeft = Math.floor((b.expiryDate.getTime() - now) / DAY)
       if (daysLeft <= 90) {
         expiry.push({
-          code: m.code, name: m.name, batchNumber: b.batchNumber,
+          id: m.id, code: m.code, name: m.name, batchNumber: b.batchNumber,
           expiryDate: b.expiryDate.toISOString(), daysLeft, qty: b.currentQty,
           costValue: b.currentQty * pp, expired: daysLeft < 0,
         })
       }
     }
-    if (qty > 0) valuationRows.push({ code: m.code, name: m.name, manufacturer: mfr, qty, costValue: cost, tradeValue: trade })
-    if (qty <= m.minStockLevel) lowStock.push({ code: m.code, name: m.name, manufacturer: mfr, stock: qty, minStockLevel: m.minStockLevel })
+    if (qty > 0) valuationRows.push({ id: m.id, code: m.code, name: m.name, manufacturer: mfr, qty, costValue: cost, tradeValue: trade })
+    if (qty <= m.minStockLevel) lowStock.push({ id: m.id, code: m.code, name: m.name, manufacturer: mfr, stock: qty, minStockLevel: m.minStockLevel })
   }
 
   const byMfr = new Map<string, { manufacturer: string; qty: number; costValue: number; tradeValue: number; items: typeof valuationRows }>()

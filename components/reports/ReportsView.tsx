@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
+import Link from 'next/link'
 import { formatPKR } from '@/lib/utils/format'
 import { BarChart3, RefreshCw } from 'lucide-react'
 import { DateRangePicker, type DateRange } from '@/components/shared/DateRangePicker'
@@ -25,9 +26,9 @@ interface AgingData {
 
 interface SalesData {
   monthlySales: { month: string; orders: number; revenue: number }[]
-  topRetailers: { name: string; revenue: number }[]
-  topMedicines: { name: string; qty: number; revenue: number }[]
-  salesReps: { name: string; orders: number; revenue: number }[]
+  topRetailers: { id: string; name: string; revenue: number }[]
+  topMedicines: { id: string; name: string; qty: number; revenue: number }[]
+  salesReps: { id: string; name: string; orders: number; revenue: number }[]
 }
 
 const AGING_BUCKETS = [
@@ -148,7 +149,7 @@ export function ReportsView({ tab }: { tab: Tab }) {
                       {aging.retailers.map(r => (
                         <tr key={r.retailerId} className="border-b hover:bg-slate-50">
                           <td className="px-4 py-3">
-                            <div className="font-medium">{r.retailerName}</div>
+                            <div className="font-medium"><Link href={`/retailers/${r.retailerId}`} className="hover:underline hover:text-blue-700">{r.retailerName}</Link></div>
                             {r.area && <div className="text-xs text-slate-400">{r.area}</div>}
                           </td>
                           {AGING_BUCKETS.map(b => (
@@ -223,9 +224,9 @@ export function ReportsView({ tab }: { tab: Tab }) {
                   <table className="w-full text-sm">
                     <tbody>
                       {sales.topRetailers.map((r, i) => (
-                        <tr key={r.name} className="border-b">
+                        <tr key={r.id} className="border-b">
                           <td className="px-4 py-2 text-slate-400 w-8">{i + 1}</td>
-                          <td className="px-4 py-2 font-medium">{r.name}</td>
+                          <td className="px-4 py-2 font-medium"><Link href={`/retailers/${r.id}`} className="hover:underline hover:text-blue-700">{r.name}</Link></td>
                           <td className="px-4 py-2 text-right">{formatPKR(r.revenue)}</td>
                         </tr>
                       ))}
@@ -246,9 +247,9 @@ export function ReportsView({ tab }: { tab: Tab }) {
                   <table className="w-full text-sm">
                     <tbody>
                       {sales.topMedicines.map((m, i) => (
-                        <tr key={m.name} className="border-b">
+                        <tr key={m.id} className="border-b">
                           <td className="px-4 py-2 text-slate-400 w-8">{i + 1}</td>
-                          <td className="px-4 py-2 font-medium">{m.name}</td>
+                          <td className="px-4 py-2 font-medium"><Link href={`/inventory/${m.id}`} className="hover:underline hover:text-blue-700">{m.name}</Link></td>
                           <td className="px-4 py-2 text-right text-slate-600">{m.qty} strips</td>
                         </tr>
                       ))}
@@ -276,8 +277,8 @@ export function ReportsView({ tab }: { tab: Tab }) {
                     </thead>
                     <tbody>
                       {sales.salesReps.map(r => (
-                        <tr key={r.name} className="border-b">
-                          <td className="px-4 py-2 font-medium">{r.name}</td>
+                        <tr key={r.id} className="border-b">
+                          <td className="px-4 py-2 font-medium"><Link href={`/hr/${r.id}`} className="hover:underline hover:text-blue-700">{r.name}</Link></td>
                           <td className="px-4 py-2 text-right">{r.orders}</td>
                           <td className="px-4 py-2 text-right font-medium">{formatPKR(r.revenue)}</td>
                         </tr>

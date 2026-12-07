@@ -30,8 +30,8 @@ export async function GET(req: NextRequest) {
     }),
   ])
 
-  const bySupplier = new Map<string, { name: string; invoices: number; amount: number }>()
-  const byMedicine = new Map<string, { name: string; qty: number; amount: number }>()
+  const bySupplier = new Map<string, { id: string; name: string; invoices: number; amount: number }>()
+  const byMedicine = new Map<string, { id: string; name: string; qty: number; amount: number }>()
   const byMonth = new Map<string, { month: string; invoices: number; amount: number }>()
   let total = 0, salesTax = 0, aitC = 0, aitP = 0
 
@@ -41,7 +41,7 @@ export async function GET(req: NextRequest) {
     salesTax += Number(inv.salesTaxTotal)
     aitC += Number(inv.aitCollectibleTotal)
     aitP += Number(inv.aitPayableTotal)
-    const s = bySupplier.get(inv.supplierId) ?? { name: inv.supplier.name, invoices: 0, amount: 0 }
+    const s = bySupplier.get(inv.supplierId) ?? { id: inv.supplierId, name: inv.supplier.name, invoices: 0, amount: 0 }
     s.invoices += 1
     s.amount += amt
     bySupplier.set(inv.supplierId, s)
@@ -51,19 +51,19 @@ export async function GET(req: NextRequest) {
     mo.amount += amt
     byMonth.set(key, mo)
     for (const i of inv.items) {
-      const m = byMedicine.get(i.medicineId) ?? { name: i.medicine.name, qty: 0, amount: 0 }
+      const m = byMedicine.get(i.medicineId) ?? { id: i.medicineId, name: i.medicine.name, qty: 0, amount: 0 }
       m.qty += i.quantity + i.bonusQuantity
       m.amount += Number(i.lineTotal)
       byMedicine.set(i.medicineId, m)
     }
   }
 
-  const retBySupplier = new Map<string, { name: string; returns: number; amount: number }>()
+  const retBySupplier = new Map<string, { id: string; name: string; returns: number; amount: number }>()
   let returnTotal = 0
   for (const r of returns) {
     const amt = Number(r.totalAmount)
     returnTotal += amt
-    const s = retBySupplier.get(r.supplierId) ?? { name: r.supplier.name, returns: 0, amount: 0 }
+    const s = retBySupplier.get(r.supplierId) ?? { id: r.supplierId, name: r.supplier.name, returns: 0, amount: 0 }
     s.returns += 1
     s.amount += amt
     retBySupplier.set(r.supplierId, s)

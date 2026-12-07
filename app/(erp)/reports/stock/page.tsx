@@ -3,20 +3,21 @@
 import { useState, useEffect } from 'react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
+import Link from 'next/link'
 import { formatPKR, formatDate } from '@/lib/utils/format'
 import { downloadCsv } from '@/lib/utils/csv'
 import { Boxes, Download } from 'lucide-react'
 
-interface ValRow { code: string; name: string; manufacturer: string; qty: number; costValue: number; tradeValue: number }
+interface ValRow { id: string; code: string; name: string; manufacturer: string; qty: number; costValue: number; tradeValue: number }
 interface StockReport {
   valuation: {
     totals: { medicines: number; qty: number; costValue: number; tradeValue: number }
     byManufacturer: { manufacturer: string; qty: number; costValue: number; tradeValue: number; items: ValRow[] }[]
   }
-  lowStock: { code: string; name: string; manufacturer: string; stock: number; minStockLevel: number }[]
+  lowStock: { id: string; code: string; name: string; manufacturer: string; stock: number; minStockLevel: number }[]
   expiry: {
     expiredCount: number; expiredValue: number; soonValue: number
-    batches: { code: string; name: string; batchNumber: string; expiryDate: string; daysLeft: number; qty: number; costValue: number; expired: boolean }[]
+    batches: { id: string; code: string; name: string; batchNumber: string; expiryDate: string; daysLeft: number; qty: number; costValue: number; expired: boolean }[]
   }
 }
 
@@ -93,7 +94,7 @@ export default function StockReportsPage() {
                   </tr>
                   {g.items.map(i => (
                     <tr key={i.code} className="border-b">
-                      <td className="px-4 py-2 pl-8"><span className="text-slate-400 mr-2">{i.code}</span>{i.name}</td>
+                      <td className="px-4 py-2 pl-8"><span className="text-slate-400 mr-2">{i.code}</span><Link href={`/inventory/${i.id}`} className="hover:underline hover:text-blue-700">{i.name}</Link></td>
                       <td className="px-4 py-2 text-right">{i.qty.toLocaleString()}</td>
                       <td className="px-4 py-2 text-right">{formatPKR(i.costValue)}</td>
                       <td className="px-4 py-2 text-right">{formatPKR(i.tradeValue)}</td>
@@ -127,7 +128,7 @@ export default function StockReportsPage() {
               <table className="w-full text-sm"><tbody>
                 {data.lowStock.map(r => (
                   <tr key={r.code} className="border-b">
-                    <td className="px-4 py-2 font-medium">{r.name}<div className="text-xs text-slate-400 font-normal">{r.manufacturer}</div></td>
+                    <td className="px-4 py-2 font-medium"><Link href={`/inventory/${r.id}`} className="hover:underline hover:text-blue-700">{r.name}</Link><div className="text-xs text-slate-400 font-normal">{r.manufacturer}</div></td>
                     <td className={`px-4 py-2 text-right font-medium ${r.stock === 0 ? 'text-red-600' : 'text-amber-600'}`}>{r.stock}</td>
                     <td className="px-4 py-2 text-right text-slate-500">min {r.minStockLevel}</td>
                   </tr>
@@ -154,7 +155,7 @@ export default function StockReportsPage() {
               <table className="w-full text-sm"><tbody>
                 {data.expiry.batches.map((b, idx) => (
                   <tr key={`${b.code}-${b.batchNumber}-${idx}`} className="border-b">
-                    <td className="px-4 py-2 font-medium">{b.name}<div className="text-xs text-slate-400 font-normal">Batch {b.batchNumber} · {formatDate(b.expiryDate)} · {b.qty} units</div></td>
+                    <td className="px-4 py-2 font-medium"><Link href={`/inventory/${b.id}`} className="hover:underline hover:text-blue-700">{b.name}</Link><div className="text-xs text-slate-400 font-normal">Batch {b.batchNumber} · {formatDate(b.expiryDate)} · {b.qty} units</div></td>
                     <td className={`px-4 py-2 text-right font-medium ${b.expired ? 'text-red-600' : 'text-amber-600'}`}>{b.expired ? `Expired ${-b.daysLeft}d ago` : `${b.daysLeft}d left`}</td>
                     <td className="px-4 py-2 text-right">{formatPKR(b.costValue)}</td>
                   </tr>

@@ -2,14 +2,15 @@
 
 import { useState, useEffect } from 'react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import Link from 'next/link'
 import { formatPKR } from '@/lib/utils/format'
 import { Undo2 } from 'lucide-react'
 import { DateRangePicker, type DateRange } from '@/components/shared/DateRangePicker'
 
 interface ReturnsReport {
   totals: { returns: number; qty: number; amount: number }
-  byCustomer: { name: string; returns: number; amount: number }[]
-  byMedicine: { name: string; qty: number; amount: number }[]
+  byCustomer: { id: string; name: string; returns: number; amount: number }[]
+  byMedicine: { id: string; name: string; qty: number; amount: number }[]
   byReason: { reason: string; qty: number; amount: number }[]
 }
 
@@ -59,7 +60,7 @@ export default function SaleReturnsReportPage() {
               <table className="w-full text-sm"><tbody>
                 {data.byCustomer.map(c => (
                   <tr key={c.name} className="border-b">
-                    <td className="px-4 py-2 font-medium">{c.name}</td>
+                    <td className="px-4 py-2 font-medium"><Link href={`/retailers/${c.id}`} className="hover:underline hover:text-blue-700">{c.name}</Link></td>
                     <td className="px-4 py-2 text-right text-slate-500">{c.returns} return{c.returns !== 1 ? 's' : ''}</td>
                     <td className="px-4 py-2 text-right font-medium">{formatPKR(c.amount)}</td>
                   </tr>
@@ -76,7 +77,7 @@ export default function SaleReturnsReportPage() {
               <table className="w-full text-sm"><tbody>
                 {data.byMedicine.map(m => (
                   <tr key={m.name} className="border-b">
-                    <td className="px-4 py-2 font-medium">{m.name}</td>
+                    <td className="px-4 py-2 font-medium"><Link href={`/inventory/${m.id}`} className="hover:underline hover:text-blue-700">{m.name}</Link></td>
                     <td className="px-4 py-2 text-right text-slate-500">{m.qty} units</td>
                     <td className="px-4 py-2 text-right font-medium">{formatPKR(m.amount)}</td>
                   </tr>

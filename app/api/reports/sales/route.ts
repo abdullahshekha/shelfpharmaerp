@@ -56,6 +56,7 @@ export async function GET(req: NextRequest) {
   const topRetailerIds = Array.from(retailerTotals.entries()).sort((a, b) => b[1] - a[1]).slice(0, 10).map(e => e[0])
   const topRetailers = await Promise.all(
     topRetailerIds.map(async id => ({
+      id,
       name: (await prisma.retailer.findUnique({ where: { id }, select: { name: true } }))?.name ?? id,
       revenue: retailerTotals.get(id) ?? 0,
     }))
@@ -71,9 +72,9 @@ export async function GET(req: NextRequest) {
     },
     include: { medicine: { select: { name: true } } },
   })
-  const medQty = new Map<string, { name: string; qty: number; revenue: number }>()
+  const medQty = new Map<string, { id: string; name: string; qty: number; revenue: number }>()
   for (const item of monthItems) {
-    const existing = medQty.get(item.medicineId) ?? { name: item.medicine.name, qty: 0, revenue: 0 }
+    const existing = medQty.get(item.medicineId) ?? { id: item.medicineId, name: item.medicine.name, qty: 0, revenue: 0 }
     existing.qty     += item.quantity
     existing.revenue += Number(item.lineTotal)
     medQty.set(item.medicineId, existing)
@@ -92,6 +93,7 @@ export async function GET(req: NextRequest) {
   const repIds = Array.from(repTotals.keys())
   const reps = await Promise.all(
     repIds.map(async id => ({
+      id,
       name: (await prisma.employee.findUnique({ where: { id }, select: { name: true } }))?.name ?? id,
       orders: repTotals.get(id)!.orders,
       revenue: repTotals.get(id)!.revenue,

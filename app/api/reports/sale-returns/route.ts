@@ -28,8 +28,8 @@ export async function GET(req: NextRequest) {
     },
   })
 
-  const byCustomer = new Map<string, { name: string; returns: number; amount: number }>()
-  const byMedicine = new Map<string, { name: string; qty: number; amount: number }>()
+  const byCustomer = new Map<string, { id: string; name: string; returns: number; amount: number }>()
+  const byMedicine = new Map<string, { id: string; name: string; qty: number; amount: number }>()
   const byReason = new Map<string, { reason: string; qty: number; amount: number }>()
   let totalAmount = 0
   let totalQty = 0
@@ -37,14 +37,14 @@ export async function GET(req: NextRequest) {
   for (const r of returns) {
     const amt = Number(r.totalAmount)
     totalAmount += amt
-    const c = byCustomer.get(r.retailerId) ?? { name: r.retailer.name, returns: 0, amount: 0 }
+    const c = byCustomer.get(r.retailerId) ?? { id: r.retailerId, name: r.retailer.name, returns: 0, amount: 0 }
     c.returns += 1
     c.amount += amt
     byCustomer.set(r.retailerId, c)
     for (const i of r.items) {
       const line = Number(i.lineTotal)
       totalQty += i.quantity
-      const m = byMedicine.get(i.medicineId) ?? { name: i.medicine.name, qty: 0, amount: 0 }
+      const m = byMedicine.get(i.medicineId) ?? { id: i.medicineId, name: i.medicine.name, qty: 0, amount: 0 }
       m.qty += i.quantity
       m.amount += line
       byMedicine.set(i.medicineId, m)
