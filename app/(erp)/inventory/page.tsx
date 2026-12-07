@@ -61,6 +61,18 @@ export default function InventoryPage() {
     !loading,
   )
 
+  // Deep links such as /inventory?lowStock=1 (dashboard cards) apply once, after any remembered filters are restored.
+  const appliedQuery = useRef(false)
+  useEffect(() => {
+    if (!ready || appliedQuery.current) return
+    appliedQuery.current = true
+    const q = new URLSearchParams(window.location.search)
+    if (q.get('lowStock') === '1' || q.get('nearExpiry') === '1') {
+      setLowStock(q.get('lowStock') === '1'); setNearExpiry(q.get('nearExpiry') === '1')
+      setSearch(''); setCategory(''); setSort(null)
+    }
+  }, [ready])
+
   const hasFilters = !!(search || category || lowStock || nearExpiry || sort)
   const hasMore = medicines.length < total
 

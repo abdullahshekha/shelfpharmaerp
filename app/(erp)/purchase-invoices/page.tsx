@@ -194,8 +194,7 @@ export default function PurchaseInvoicesPage() {
               <FileText size={36} className="mx-auto mb-3 text-slate-300" />
               <p className="font-medium">No purchase invoices found</p>
               <p className="text-sm mt-1">
-                Create invoices from the{' '}
-                <Link href="/suppliers" className="text-blue-500 hover:underline">Suppliers</Link> page.
+                Use the New Purchase Invoice button above to create one.
               </p>
             </div>
           ) : (

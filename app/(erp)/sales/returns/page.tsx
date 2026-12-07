@@ -19,6 +19,8 @@ interface SalesReturn {
   notes: string | null
   status?: string
   invoiceNumber?: string | null
+  orderId?: string | null
+  retailerId?: string
   requestedByName?: string | null
   retailer: { name: string; area: { name: string } | null }
   items: {
@@ -138,10 +140,10 @@ export default function SalesReturnsPage() {
                     <tr key={r.id} className="border-b align-top">
                       <td className="px-4 py-3 font-mono text-xs">{r.returnNumber}</td>
                       <td className="px-4 py-3">
-                        <p className="font-medium">{r.retailer.name}</p>
+                        <p className="font-medium">{r.retailerId ? <Link href={`/retailers/${r.retailerId}`} className="hover:text-blue-600 hover:underline">{r.retailer.name}</Link> : r.retailer.name}</p>
                         {r.retailer.area && <p className="text-xs text-slate-400">{r.retailer.area.name}</p>}
                       </td>
-                      <td className="px-4 py-3 font-mono text-xs hidden lg:table-cell">{r.invoiceNumber ?? '-'}</td>
+                      <td className="px-4 py-3 font-mono text-xs hidden lg:table-cell">{r.invoiceNumber && r.orderId ? <Link href={`/orders/${r.orderId}`} className="text-blue-600 hover:underline">{r.invoiceNumber}</Link> : (r.invoiceNumber ?? '-')}</td>
                       <td className="px-4 py-3"><StatusBadge status={r.status} />
                         {r.requestedByName && <p className="text-[10px] text-slate-400 mt-0.5">by {r.requestedByName}</p>}
                       </td>

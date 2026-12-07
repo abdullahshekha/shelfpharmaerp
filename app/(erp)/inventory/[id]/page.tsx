@@ -309,7 +309,7 @@ export default function MedicineDetailPage() {
           <CardTitle className="text-base">Batch History (FEFO)</CardTitle>
           <p className="text-xs text-slate-500 font-normal mt-1">
             New batches are added by creating a{' '}
-            <Link href="/suppliers" className="text-blue-500 hover:underline">Purchase Invoice</Link>.
+            <Link href="/purchase-invoices" className="text-blue-500 hover:underline">Purchase Invoice</Link> (use New Purchase Invoice).
           </p>
         </CardHeader>
 

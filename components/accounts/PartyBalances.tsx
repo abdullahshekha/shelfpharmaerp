@@ -162,7 +162,9 @@ export function PartyBalances({ mode }: { mode: Mode }) {
                   <tr><td colSpan={5} className="text-center py-12 text-slate-400">No {c.parties} match.</td></tr>
                 ) : rows.map(r => (
                   <tr key={r.id} className="border-b">
-                    <td className="px-4 py-2">{r.name}</td>
+                    <td className="px-4 py-2">
+                      <Link href={`/${c.kind === 'customer' ? 'retailers' : 'suppliers'}/${r.id}`} className="hover:text-blue-600 hover:underline">{r.name}</Link>
+                    </td>
                     <td className="px-3 py-2 text-right font-medium">{formatPKR(r.ledger)}</td>
                     <td className="px-3 py-2 text-right">{formatPKR(r.invoice)}</td>
                     <td className="px-3 py-2 text-right">

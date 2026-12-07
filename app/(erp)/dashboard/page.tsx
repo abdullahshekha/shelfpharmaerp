@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback } from 'react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import Link from 'next/link'
 import { formatPKR, formatDate } from '@/lib/utils/format'
 import {
   ShoppingCart, MessageSquare, Truck,
@@ -73,14 +74,15 @@ export default function DashboardPage() {
       {/* KPI Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
         {[
-          { title: "Today's Orders", icon: ShoppingCart, color: 'text-blue-500', value: stats?.todayOrders.count, sub: stats ? formatPKR(stats.todayOrders.total) : undefined },
-          { title: 'Pending WhatsApp', icon: MessageSquare, color: 'text-green-500', value: stats?.pendingWhatsapp, sub: 'Awaiting review' },
-          { title: "Tomorrow's Deliveries", icon: Truck, color: 'text-orange-500', value: stats?.tomorrowDeliveries, sub: 'Scheduled' },
-          { title: 'Outstanding', icon: DollarSign, color: 'text-red-500', value: stats ? formatPKR(stats.outstandingReceivables) : undefined, sub: 'Total receivables' },
-          { title: 'Low Stock', icon: AlertTriangle, color: 'text-yellow-500', value: stats?.lowStock.length, sub: 'Below min level' },
-          { title: 'Near Expiry', icon: Clock, color: 'text-purple-500', value: stats?.nearExpiryBatches.length, sub: 'Within 30 days' },
-        ].map(({ title, icon: Icon, color, value, sub }) => (
-          <Card key={title}>
+          { title: "Today's Orders", href: '/orders', icon: ShoppingCart, color: 'text-blue-500', value: stats?.todayOrders.count, sub: stats ? formatPKR(stats.todayOrders.total) : undefined },
+          { title: 'Pending WhatsApp', href: '/whatsapp', icon: MessageSquare, color: 'text-green-500', value: stats?.pendingWhatsapp, sub: 'Awaiting review' },
+          { title: "Tomorrow's Deliveries", href: '/deliveries', icon: Truck, color: 'text-orange-500', value: stats?.tomorrowDeliveries, sub: 'Scheduled' },
+          { title: 'Outstanding', href: '/reports/aging', icon: DollarSign, color: 'text-red-500', value: stats ? formatPKR(stats.outstandingReceivables) : undefined, sub: 'Total receivables' },
+          { title: 'Low Stock', href: '/inventory?lowStock=1', icon: AlertTriangle, color: 'text-yellow-500', value: stats?.lowStock.length, sub: 'Below min level' },
+          { title: 'Near Expiry', href: '/inventory?nearExpiry=1', icon: Clock, color: 'text-purple-500', value: stats?.nearExpiryBatches.length, sub: 'Within 30 days' },
+        ].map(({ title, href, icon: Icon, color, value, sub }) => (
+          <Link key={title} href={href} className="block rounded-xl" data-nav-row>
+          <Card className="h-full hover:shadow-md transition-shadow">
             <CardHeader className="flex flex-row items-center justify-between pb-2">
               <CardTitle className="text-sm font-medium text-slate-600">{title}</CardTitle>
               <Icon className={color} size={18} />
@@ -93,6 +95,7 @@ export default function DashboardPage() {
               {sub && <p className="text-xs text-slate-500 mt-1">{loading ? '...' : sub}</p>}
             </CardContent>
           </Card>
+          </Link>
         ))}
       </div>
 
@@ -192,7 +195,7 @@ export default function DashboardPage() {
             ) : (
               <div className="space-y-2">
                 {stats.lowStock.map(m => (
-                  <div key={m.id} className="flex items-center justify-between text-sm">
+                  <Link key={m.id} href={`/inventory/${m.id}`} data-nav-row className="flex items-center justify-between text-sm rounded hover:bg-slate-50">
                     <div>
                       <span className="font-medium">{m.name}</span>
                       <span className="text-slate-400 ml-2 text-xs font-mono">{m.code}</span>
@@ -200,7 +203,7 @@ export default function DashboardPage() {
                     <Badge variant={m.totalStock === 0 ? 'destructive' : 'outline'} className="text-xs">
                       {m.totalStock === 0 ? 'Out of Stock' : `${m.totalStock} left`}
                     </Badge>
-                  </div>
+                  </Link>
                 ))}
               </div>
             )}

@@ -36,6 +36,7 @@ interface Invoice {
   totalAmount: number
   status: string
   notes: string | null
+  retailerId?: string
   retailer: { name: string; ownerName: string | null; phone: string | null; area: { name: string } | null; address: string | null }
   orderId: string
   order: { orderNumber: string; items: { id: string; quantity: number; mrp: number | null; unitPrice: number; offerPercent: number; salesTax: number; lineTotal: number; medicine: { name: string; code: string } }[] }
@@ -266,7 +267,10 @@ Record anyway? (only if it is a different cheque with the same number)`)) {
           </div>
           <div className="mt-6 pt-4 border-t">
             <p className="text-sm font-medium text-slate-600 mb-1">Bill To:</p>
-            <p className="font-semibold">{invoice.retailer.name}</p>
+            <p className="font-semibold">
+              {invoice.retailerId ? <Link href={`/retailers/${invoice.retailerId}`} className="hover:text-blue-600 hover:underline">{invoice.retailer.name}</Link> : invoice.retailer.name}
+              {invoice.orderId && <Link href={`/orders/${invoice.orderId}`} className="ml-3 text-xs font-normal text-blue-600 hover:underline print:hidden">View order</Link>}
+            </p>
             {invoice.retailer.ownerName && <p className="text-sm text-slate-600">{invoice.retailer.ownerName}</p>}
             {invoice.retailer.area && <p className="text-sm text-slate-500">{invoice.retailer.area.name}</p>}
             {invoice.retailer.address && <p className="text-sm text-slate-500">{invoice.retailer.address}</p>}

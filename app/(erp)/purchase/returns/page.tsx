@@ -15,6 +15,7 @@ interface SupplierReturn {
   returnDate: string
   totalAmount: number
   notes: string | null
+  supplierId?: string
   supplier: { name: string }
   items: { id: string; quantity: number; reason: string | null; medicine: { name: string }; batch: { batchNumber: string } }[]
 }
@@ -112,7 +113,7 @@ export default function PurchaseReturnsPage() {
                   returns.map(r => (
                     <tr key={r.id} className="border-b align-top">
                       <td className="px-4 py-3 font-mono text-xs">{r.returnNumber}</td>
-                      <td className="px-4 py-3 font-medium">{r.supplier.name}</td>
+                      <td className="px-4 py-3 font-medium">{r.supplierId ? <Link href={`/suppliers/${r.supplierId}`} className="hover:text-blue-600 hover:underline">{r.supplier.name}</Link> : r.supplier.name}</td>
                       <td className="px-4 py-3 text-slate-600 hidden sm:table-cell">{formatDate(r.returnDate)}</td>
                       <td className="px-4 py-3 hidden md:table-cell">
                         {r.items.map(it => (

@@ -594,7 +594,8 @@ export default function SupplierDetailPage() {
                   <div key={inv.id} className="p-4 space-y-3">
                     <div className="flex items-center justify-between">
                       <div>
-                        <p className="font-mono font-medium text-sm">{inv.invoiceNumber}</p>
+                        <Link href={`/purchase-invoices/${inv.id}`} className="font-mono font-medium text-sm text-blue-600 hover:underline">{inv.invoiceNumber}</Link>
+                        <Link href={`/purchase/returns/new?invoice=${inv.id}`} className="ml-3 text-xs text-slate-500 hover:text-blue-600 hover:underline">Return</Link>
                         <p className="text-xs text-slate-500">{formatDate(inv.invoiceDate)} · {inv.items.length} items</p>
                       </div>
                       <div className="text-right">
