@@ -26,7 +26,7 @@ export function DrugLicensesEditor({ licenses, onChange, inputClassName = '' }: 
   const add = () => onChange([...licenses, { licenseNumber: '', formNumber: '', expiryDate: '' }])
 
   return (
-    <div className="col-span-2 space-y-2">
+    <div className="col-span-2 lg:col-span-3 2xl:col-span-4 space-y-2">
       <Label className="text-xs">Drug Licenses</Label>
       {licenses.map((l, i) => (
         <div key={i} className="flex gap-2 items-end">

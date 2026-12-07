@@ -78,7 +78,7 @@ export default function AttendancePage() {
   const absentCount = Object.values(records).filter(r => r.status === 'ABSENT').length
 
   return (
-    <div className="space-y-4 max-w-3xl">
+    <div className="space-y-4">
       <div className="flex items-center gap-3">
         <Link href="/hr"><Button variant="ghost" size="icon"><ArrowLeft size={18} /></Button></Link>
         <h1 className="text-2xl font-bold flex-1">Attendance</h1>

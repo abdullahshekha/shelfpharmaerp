@@ -6,6 +6,7 @@ export const CASCADE_CHILDREN: Record<string, { model: string; fk: string }[]> =
   SupplierReturn: [{ model: 'SupplierReturnItem', fk: 'supplierReturnId' }],
   PurchaseInvoice: [{ model: 'PurchaseInvoiceItem', fk: 'purchaseInvoiceId' }],
   Retailer: [{ model: 'DrugLicense', fk: 'retailerId' }],
+  Supplier: [{ model: 'SupplierDrugLicense', fk: 'supplierId' }],
   Order: [{ model: 'OrderItem', fk: 'orderId' }],
   OfferList: [
     { model: 'OfferListItem', fk: 'offerListId' },

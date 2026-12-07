@@ -181,7 +181,7 @@ export default function WhatsappReviewPage() {
   const includedCount = lines.filter(l => l.included && l.selectedMedicineId).length
 
   return (
-    <div className="space-y-6 max-w-6xl">
+    <div className="space-y-6">
       <div className="flex items-center gap-3">
         <Link href="/whatsapp"><Button variant="ghost" size="icon"><ArrowLeft size={18} /></Button></Link>
         <div className="flex-1">

@@ -86,10 +86,12 @@ export function AckLists() {
           {!loading && collections.length === 0 && <p className="text-slate-400 text-sm">Nothing waiting.</p>}
           {collections.map(c => (
             <div key={c.id} className="border rounded-md p-3 flex flex-col sm:flex-row gap-3 sm:items-center">
-              <a href={c.pictureUrl} target="_blank" rel="noreferrer" className="shrink-0">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={c.pictureUrl} alt="Proof" className="h-16 w-16 rounded object-cover border" />
-              </a>
+              {c.pictureUrl && (
+                <a href={c.pictureUrl} target="_blank" rel="noreferrer" className="shrink-0">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={c.pictureUrl} alt="Proof" className="h-16 w-16 rounded object-cover border" />
+                </a>
+              )}
               <div className="flex-1 text-sm space-y-0.5 min-w-0">
                 <p className="font-mono font-medium">{c.orderNumber}</p>
                 <p>{c.customer.name}</p>

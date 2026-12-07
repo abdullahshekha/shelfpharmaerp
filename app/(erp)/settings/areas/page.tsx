@@ -119,7 +119,7 @@ export default function AreasSettingsPage() {
   }
 
   return (
-    <div className="max-w-3xl space-y-6">
+    <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold">Areas</h1>
         <p className="text-slate-500 text-sm mt-1">Delivery areas customers are assigned to, with their booking and delivery days</p>

@@ -33,7 +33,8 @@ model Supplier {
   ntnNumber         String?
   strnStatus        String? // REGISTERED | UNREGISTERED — only meaningful when isFiler
   strnNumber        String?
-  drugLicenseNumber String?
+  drugLicenseNumber String? // legacy single value; superseded by drugLicenses (kept, no longer written)
+  drugLicenses      SupplierDrugLicense[]
   isActive          Boolean           @default(true)
   purchaseInvoices  PurchaseInvoice[]
   supplierReturns   SupplierReturn[]
@@ -327,6 +328,19 @@ model DrugLicense {
   createdAt     DateTime  @default(now())
 
   @@index([retailerId])
+}
+
+// Same shape as the customer DrugLicense: a supplier may hold several licenses (License #, Form #, Expiry).
+model SupplierDrugLicense {
+  id            String    @id @default(cuid())
+  supplierId    String
+  supplier      Supplier  @relation(fields: [supplierId], references: [id], onDelete: Cascade)
+  licenseNumber String
+  formNumber    String?
+  expiryDate    DateTime?
+  createdAt     DateTime  @default(now())
+
+  @@index([supplierId])
 }
 
 model Order {

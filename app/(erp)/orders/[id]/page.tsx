@@ -186,7 +186,7 @@ export default function OrderDetailPage() {
   const canConfirm = order.status === 'RECEIVED' && (isAdmin || user?.role === 'MANAGER')
 
   return (
-    <div className="space-y-6 max-w-4xl">
+    <div className="space-y-6">
       <div className="flex items-center gap-3">
         <Link href="/orders"><Button variant="ghost" size="icon"><ArrowLeft size={18} /></Button></Link>
         <div className="flex-1">
@@ -284,7 +284,7 @@ export default function OrderDetailPage() {
                 <Badge className={`text-xs ${c.acknowledgedAt ? 'bg-green-100 text-green-700' : 'bg-orange-100 text-orange-700'}`}>
                   {c.acknowledgedAt ? 'Acknowledged' : 'Awaiting acknowledgement'}
                 </Badge>
-                {' '}<a href={c.pictureUrl} target="_blank" rel="noreferrer" className="text-blue-600 hover:underline text-xs">Picture</a>
+                {c.pictureUrl && <>{' '}<a href={c.pictureUrl} target="_blank" rel="noreferrer" className="text-blue-600 hover:underline text-xs">Picture</a></>}
               </div>
             ))}
             {(order.salesReturns ?? []).map(r => (

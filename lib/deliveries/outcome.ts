@@ -222,7 +222,7 @@ export async function recordOutcome(deliveryId: string, actor: Actor, input: Rec
             method: input.method!,
             amount: fromPaisa(duePaisa),
             bankAccountId,
-            pictureUrl: input.pictureUrl!.trim(),
+            pictureUrl: input.pictureUrl?.trim() ?? '', // '' = cash recorded without a photo
             collectedById: actor.id,
             collectedAt: now,
           },

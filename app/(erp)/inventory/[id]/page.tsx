@@ -161,7 +161,7 @@ export default function MedicineDetailPage() {
   const ninetyDays = new Date(now.getTime() + 90 * 24 * 60 * 60 * 1000)
 
   return (
-    <div className="space-y-6 max-w-4xl">
+    <div className="space-y-6">
       <div className="flex items-center gap-3">
         <Link href="/inventory">
           <Button variant="ghost" size="icon"><ArrowLeft size={18} /></Button>

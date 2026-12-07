@@ -142,7 +142,7 @@ export default function AddCustomerPage() {
   }
 
   return (
-    <div className="max-w-2xl space-y-4">
+    <div className="space-y-4">
       <div className="flex items-center gap-3">
         <Link href="/retailers"><Button variant="ghost" size="icon"><ArrowLeft size={18} /></Button></Link>
         <h1 className="text-2xl font-bold">Add Customer</h1>
@@ -152,7 +152,7 @@ export default function AddCustomerPage() {
         <Card>
           <CardHeader><CardTitle className="text-base">Customer Information</CardTitle></CardHeader>
           <CardContent className="space-y-4">
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-4">
               <div className="space-y-1.5 col-span-2">
                 <Label>Customer Name *</Label>
                 <Input placeholder="ABC Pharmacy" value={form.name} onChange={set('name')} />

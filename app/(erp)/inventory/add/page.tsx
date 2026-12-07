@@ -59,7 +59,7 @@ export default function ItemCreationPage() {
   }
 
   return (
-    <div className="max-w-2xl space-y-4">
+    <div className="space-y-4">
       <div className="flex items-center gap-3">
         <Link href="/inventory">
           <Button variant="ghost" size="icon"><ArrowLeft size={18} /></Button>
@@ -87,7 +87,7 @@ export default function ItemCreationPage() {
                 onChange={e => setForm(f => ({ ...f, genericName: e.target.value }))} />
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-4">
               <div className="space-y-1.5">
                 <Label>Manufacturer *</Label>
                 <Select
@@ -116,7 +116,7 @@ export default function ItemCreationPage() {
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-4">
               <div className="space-y-1.5">
                 <Label htmlFor="packSize">Pack Size</Label>
                 <Input id="packSize" placeholder="10x10 or 120ml" value={form.packSize}

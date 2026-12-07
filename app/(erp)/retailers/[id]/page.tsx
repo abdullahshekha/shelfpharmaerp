@@ -190,7 +190,7 @@ export default function RetailerDetailPage() {
   const soon = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000)
 
   return (
-    <div className="space-y-6 max-w-5xl">
+    <div className="space-y-6">
       <div className="flex items-center gap-3">
         <Link href="/retailers"><Button variant="ghost" size="icon"><ArrowLeft size={18} /></Button></Link>
         <div>

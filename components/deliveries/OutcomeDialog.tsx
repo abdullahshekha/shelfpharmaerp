@@ -135,7 +135,7 @@ export function OutcomeDialog({ delivery, onClose, onDone }: Props) {
       if (!method) return 'Choose a payment method'
       if (method === 'BANK' && !bankAccountId) return 'Choose the bank account'
       if (method === 'CHEQUE' && (!chequeNumber.trim() || !chequeDate)) return 'Enter the cheque number and date'
-      if (!pictureUrl) return 'Take a picture as proof'
+      if (!pictureUrl && method !== 'CASH') return 'Take a picture as proof'
     }
     return null
   }
@@ -147,7 +147,7 @@ export function OutcomeDialog({ delivery, onClose, onDone }: Props) {
     const body: Record<string, unknown> = { outcome }
     if (pays) {
       body.method = method
-      body.pictureUrl = pictureUrl
+      if (pictureUrl) body.pictureUrl = pictureUrl
       if (method === 'BANK') body.bankAccountId = bankAccountId // only Bank sends an account; cheques go to PDC
       if (method === 'CHEQUE') {
         body.chequeNumber = chequeNumber.trim()
@@ -268,7 +268,7 @@ export function OutcomeDialog({ delivery, onClose, onDone }: Props) {
                 )}
 
                 <div className="space-y-1.5">
-                  <Label>Proof picture</Label>
+                  <Label>Proof picture{method === 'CASH' ? ' (optional for cash)' : ''}</Label>
                   <div className="flex items-center gap-3">
                     <label className="inline-flex">
                       <input type="file" accept="image/*" capture="environment" className="hidden" onChange={e => { upload(e.target.files?.[0]); e.target.value = '' }} />

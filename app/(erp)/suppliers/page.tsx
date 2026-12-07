@@ -9,6 +9,7 @@ import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Building2, Plus, Search, X, Phone } from 'lucide-react'
 import Link from 'next/link'
+import { DrugLicensesEditor, type DrugLicenseForm } from '@/components/retailers/DrugLicensesEditor'
 import { toast } from 'sonner'
 
 interface Supplier {
@@ -33,7 +34,7 @@ const TYPE_LABELS: Record<string, string> = {
 
 const emptyForm = {
   name: '', type: 'OFFICIAL_DISTRIBUTOR', contactPerson: '', phone: '', address: '', notes: '',
-  isFiler: 'false', ntnNumber: '', strnStatus: '', strnNumber: '', drugLicenseNumber: '',
+  isFiler: 'false', ntnNumber: '', strnStatus: '', strnNumber: '',
 }
 
 export default function SuppliersPage() {
@@ -44,6 +45,7 @@ export default function SuppliersPage() {
   const [showForm, setShowForm] = useState(false)
   const [form, setForm] = useState(emptyForm)
   const [saving, setSaving] = useState(false)
+  const [drugLicenses, setDrugLicenses] = useState<DrugLicenseForm[]>([{ licenseNumber: '', formNumber: '', expiryDate: '' }])
 
   const fetchSuppliers = useCallback(async () => {
     setLoading(true)
@@ -74,12 +76,13 @@ export default function SuppliersPage() {
     const res = await fetch('/api/suppliers', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ...form, isFiler }),
+      body: JSON.stringify({ ...form, isFiler, drugLicenses }),
     })
     if (res.ok) {
       toast.success('Supplier added')
       setShowForm(false)
       setForm(emptyForm)
+      setDrugLicenses([{ licenseNumber: '', formNumber: '', expiryDate: '' }])
       fetchSuppliers()
     } else {
       const j = await res.json()
@@ -116,7 +119,7 @@ export default function SuppliersPage() {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <form onSubmit={createSupplier} className="grid grid-cols-2 gap-4">
+            <form onSubmit={createSupplier} className="grid grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-4">
               <div className="space-y-1.5 col-span-2 sm:col-span-1">
                 <Label>Supplier Name *</Label>
                 <Input placeholder="Adamjee Drug House" value={form.name} onChange={set('name')} />
@@ -158,10 +161,6 @@ export default function SuppliersPage() {
                   </SelectContent>
                 </Select>
               </div>
-              <div className="space-y-1.5">
-                <Label>Drug License Number</Label>
-                <Input placeholder="Optional" value={form.drugLicenseNumber} onChange={set('drugLicenseNumber')} />
-              </div>
 
               {form.isFiler === 'true' && (
                 <>
@@ -191,6 +190,8 @@ export default function SuppliersPage() {
                   )}
                 </>
               )}
+
+              <DrugLicensesEditor licenses={drugLicenses} onChange={setDrugLicenses} />
 
               <div className="space-y-1.5 col-span-2">
                 <Label>Notes</Label>

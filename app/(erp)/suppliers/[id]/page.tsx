@@ -76,6 +76,7 @@ interface Supplier {
   phone: string | null; address: string | null; notes: string | null
   isFiler: boolean; ntnNumber: string | null; strnStatus: string | null
   strnNumber: string | null; drugLicenseNumber: string | null
+  drugLicenses?: { id: string; licenseNumber: string; formNumber: string | null; expiryDate: string | null }[]
   purchaseInvoices: PurchaseInvoice[]
   supplierReturns: SupplierReturn[]
 }
@@ -303,7 +304,7 @@ export default function SupplierDetailPage() {
   const totalOwed = computeSupplierOutstanding(supplier)
 
   return (
-    <div className="max-w-6xl space-y-6">
+    <div className="space-y-6">
       <div className="flex items-center gap-3">
         <Link href="/suppliers"><Button variant="ghost" size="icon"><ArrowLeft size={18} /></Button></Link>
         <div className="flex-1">
@@ -340,7 +341,14 @@ export default function SupplierDetailPage() {
             {supplier.strnStatus === 'REGISTERED' ? supplier.strnNumber : 'Unregistered'}
           </div>
         )}
-        {supplier.drugLicenseNumber && <div><span className="text-slate-400">Drug License:</span> {supplier.drugLicenseNumber}</div>}
+        {(supplier.drugLicenses ?? []).map(l => (
+          <div key={l.id}>
+            <span className="text-slate-400">Drug License:</span> {l.licenseNumber}
+            {l.formNumber && <> · Form {l.formNumber}</>}
+            {l.expiryDate && <> · Expires {new Date(l.expiryDate).toLocaleDateString('en-GB')}</>}
+          </div>
+        ))}
+        {!(supplier.drugLicenses ?? []).length && supplier.drugLicenseNumber && <div><span className="text-slate-400">Drug License:</span> {supplier.drugLicenseNumber}</div>}
       </div>
 
       {/* New invoice form */}

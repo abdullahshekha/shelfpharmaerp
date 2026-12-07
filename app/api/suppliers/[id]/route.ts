@@ -4,11 +4,22 @@ import { handleDelete } from '@/lib/utils/delete-approval'
 
 export const dynamic = 'force-dynamic'
 
+function cleanLicenses(raw: unknown) {
+  return ((Array.isArray(raw) ? raw : []) as { licenseNumber?: string; formNumber?: string; expiryDate?: string }[])
+    .filter((l) => l.licenseNumber?.trim())
+    .map((l) => ({
+      licenseNumber: l.licenseNumber!.trim(),
+      formNumber: l.formNumber?.trim() || null,
+      expiryDate: l.expiryDate ? new Date(l.expiryDate) : null,
+    }))
+}
+
 export async function GET(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
   const supplier = await prisma.supplier.findUnique({
     where: { id },
     include: {
+      drugLicenses: { orderBy: { createdAt: 'asc' } },
       purchaseInvoices: {
         orderBy: { invoiceDate: 'desc' },
         include: {
@@ -39,7 +50,10 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
     return NextResponse.json({ error: 'STRN Number is required when STRN is Registered' }, { status: 400 })
   }
 
-  const supplier = await prisma.supplier.update({
+  const licenses = body.drugLicenses !== undefined ? cleanLicenses(body.drugLicenses) : null
+  const supplier = await prisma.$transaction(async (tx) => {
+    if (licenses) await tx.supplierDrugLicense.deleteMany({ where: { supplierId: id } })
+    return tx.supplier.update({
     where: { id },
     data: {
       name: body.name,
@@ -52,9 +66,10 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
       ntnNumber: isFiler ? (body.ntnNumber?.trim() ?? null) : null,
       strnStatus: isFiler ? (body.strnStatus ?? null) : null,
       strnNumber: isFiler && body.strnStatus === 'REGISTERED' ? (body.strnNumber?.trim() ?? null) : null,
-      drugLicenseNumber: body.drugLicenseNumber?.trim() || null,
+      ...(licenses ? { drugLicenses: { create: licenses } } : {}),
       isActive: body.isActive ?? true,
     },
+    })
   })
   return NextResponse.json({ data: supplier })
 }

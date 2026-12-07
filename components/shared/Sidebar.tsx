@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import Image from 'next/image'
 import { usePathname, useRouter } from 'next/navigation'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { X, LogOut, Bell, ChevronsLeft, ChevronsRight, ChevronDown } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { roleLabel } from '@/lib/constants'
@@ -21,8 +21,10 @@ interface SidebarProps {
 export function Sidebar({ onClose, role = 'ADMIN', unreadCount = 0, collapsed = false, onToggleCollapse }: SidebarProps) {
   const pathname = usePathname()
   const router = useRouter()
-  // Manual expand/collapse per hub; unset means "expanded only while that hub is active"
-  const [open, setOpen] = useState<Record<string, boolean>>({})
+  // Accordion: at most one hub is expanded. undefined = follow the active hub, null = user collapsed all,
+  // a key = the hub the user opened. Navigating to another page goes back to following the active hub.
+  const [openKey, setOpenKey] = useState<string | null | undefined>(undefined)
+  useEffect(() => { setOpenKey(undefined) }, [pathname])
 
   const hubs = visibleHubs(role)
 
@@ -66,7 +68,7 @@ export function Sidebar({ onClose, role = 'ADMIN', unreadCount = 0, collapsed = 
           const tabs = hub.tabs ? visibleTabs(hub, role) : []
           // A hub with a single visible tab (e.g. Order Booker -> Customers) needs no submenu
           const hasSub = tabs.length > 1
-          const expanded = hasSub && !collapsed && (open[hub.key] ?? active)
+          const expanded = hasSub && !collapsed && (openKey === undefined ? active : openKey === hub.key)
           return (
             <div key={hub.key}>
               <div className="flex items-center gap-1">
@@ -97,7 +99,7 @@ export function Sidebar({ onClose, role = 'ADMIN', unreadCount = 0, collapsed = 
                 </Link>
                 {hasSub && !collapsed && (
                   <button
-                    onClick={() => setOpen((o) => ({ ...o, [hub.key]: !expanded }))}
+                    onClick={() => setOpenKey(expanded ? null : hub.key)}
                     aria-label={`${expanded ? 'Collapse' : 'Expand'} ${hub.label} menu`}
                     aria-expanded={expanded}
                     className="p-2 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 flex-shrink-0"

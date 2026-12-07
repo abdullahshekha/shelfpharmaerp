@@ -3,6 +3,16 @@ import { prisma } from '@/lib/prisma'
 
 export const dynamic = 'force-dynamic'
 
+function cleanLicenses(raw: unknown) {
+  return ((Array.isArray(raw) ? raw : []) as { licenseNumber?: string; formNumber?: string; expiryDate?: string }[])
+    .filter((l) => l.licenseNumber?.trim())
+    .map((l) => ({
+      licenseNumber: l.licenseNumber!.trim(),
+      formNumber: l.formNumber?.trim() || null,
+      expiryDate: l.expiryDate ? new Date(l.expiryDate) : null,
+    }))
+}
+
 export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url)
   const search = searchParams.get('search') ?? ''
@@ -14,7 +24,7 @@ export async function GET(req: NextRequest) {
       ...(search && { name: { contains: search } }),
       ...(type && { type }),
     },
-    include: { _count: { select: { purchaseInvoices: true } } },
+    include: { _count: { select: { purchaseInvoices: true } }, drugLicenses: { orderBy: { createdAt: 'asc' } } },
     orderBy: { name: 'asc' },
   })
   return NextResponse.json({ data: suppliers })
@@ -47,7 +57,7 @@ export async function POST(req: NextRequest) {
       ntnNumber: isFiler ? (body.ntnNumber?.trim() ?? null) : null,
       strnStatus: isFiler ? (body.strnStatus ?? null) : null,
       strnNumber: isFiler && body.strnStatus === 'REGISTERED' ? (body.strnNumber?.trim() ?? null) : null,
-      drugLicenseNumber: body.drugLicenseNumber?.trim() || null,
+      drugLicenses: { create: cleanLicenses(body.drugLicenses) },
     },
   })
   return NextResponse.json({ data: supplier }, { status: 201 })

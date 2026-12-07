@@ -252,7 +252,7 @@ function NewOrderForm() {
   }
 
   return (
-    <div className="space-y-6 max-w-5xl">
+    <div className="space-y-6">
       <div className="flex items-center gap-3">
         <Link href="/orders"><Button variant="ghost" size="icon"><ArrowLeft size={18} /></Button></Link>
         <h1 className="text-2xl font-bold">Sales Invoice</h1>

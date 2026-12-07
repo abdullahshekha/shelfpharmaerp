@@ -21,7 +21,8 @@ test('PAID_FULL', () => {
   const r: any = validateOutcomeInput(cash, order, now)
   assert.equal(r.ok, true); assert.equal(r.amountDuePaisa, 121999)
   bad(validateOutcomeInput({ outcome: 'PAID_FULL' }, order, now), /method/)
-  bad(validateOutcomeInput({ outcome: 'PAID_FULL', method: 'CASH' }, order, now), /picture/)
+  assert.equal(validateOutcomeInput({ outcome: 'PAID_FULL', method: 'CASH' }, order, now).ok, true) // cash needs no photo
+  bad(validateOutcomeInput({ outcome: 'PAID_FULL', method: 'BANK', bankAccountId: 'x' }, order, now), /picture/)
   bad(validateOutcomeInput({ outcome: 'PAID_FULL', method: 'BANK', pictureUrl: 'u' }, order, now), /Bank/)
   assert.equal(validateOutcomeInput({ outcome: 'PAID_FULL', method: 'BANK', pictureUrl: 'u', bankAccountId: 'x' }, order, now).ok, true)
   bad(validateOutcomeInput({ outcome: 'PAID_FULL', method: 'CHEQUE', pictureUrl: 'u', chequeDate: '2026-11-20' }, order, now), /number/)
@@ -52,7 +53,8 @@ test('PAID_WITH_RETURN invalid', () => {
   bad(validateOutcomeInput({ ...base, returnedLines: [{ orderItemId: 'a', quantity: 0 }] }, order, now), /positive/)
   bad(validateOutcomeInput({ ...base, returnedLines: [{ orderItemId: 'zz', quantity: 1 }] }, order, now), /belong/)
   bad(validateOutcomeInput({ ...base, returnedLines: [{ orderItemId: 'a', quantity: 10 }, { orderItemId: 'b', quantity: 4 }, { orderItemId: 'c', quantity: 3 }] }, order, now), /Returned outcome/)
-  bad(validateOutcomeInput({ outcome: 'PAID_WITH_RETURN', method: 'CASH', returnedLines: [{ orderItemId: 'a', quantity: 1 }] }, order, now), /picture/)
+  assert.equal(validateOutcomeInput({ outcome: 'PAID_WITH_RETURN', method: 'CASH', returnedLines: [{ orderItemId: 'a', quantity: 1 }] }, order, now).ok, true)
+  bad(validateOutcomeInput({ outcome: 'PAID_WITH_RETURN', method: 'BANK', bankAccountId: 'x', returnedLines: [{ orderItemId: 'a', quantity: 1 }] }, order, now), /picture/)
 })
 
 test('RETURNED / ON_HOLD / PAY_LATER', () => {

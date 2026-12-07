@@ -66,7 +66,8 @@ function validatePayment(i: OutcomeInput): string | null {
     if (!i.chequeDate || Number.isNaN(new Date(i.chequeDate).getTime())) return 'Cheque date is required'
   }
   if (i.method === 'BANK' && blank(i.bankAccountId)) return 'Bank account is required'
-  if (blank(i.pictureUrl)) return 'A picture is required as proof'
+  // Cash handed over at the door may be recorded without a photo; bank and cheque still need proof.
+  if (i.method !== 'CASH' && blank(i.pictureUrl)) return 'A picture is required as proof'
   return null
 }
 

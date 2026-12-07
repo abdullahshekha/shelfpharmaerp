@@ -133,7 +133,7 @@ Record anyway? (only if it is a different cheque with the same number)`)) {
   const balance = Number(invoice.totalAmount) - totalPaid
 
   return (
-    <div className="space-y-6 max-w-4xl" id="invoice-print">
+    <div className="space-y-6" id="invoice-print">
       <div className="flex items-center gap-3 print:hidden">
         <Link href="/invoices"><Button variant="ghost" size="icon"><ArrowLeft size={18} /></Button></Link>
         <h1 className="text-2xl font-bold flex-1">Invoice</h1>
