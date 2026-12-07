@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button'
 import { formatPKR } from '@/lib/utils/format'
 import { priceOfferLine, resolveSalesTax, type OfferRule } from '@/lib/utils/offer-pricing'
 import { formatOfferComment } from '@/lib/utils/offer-comment'
+import { useResultNav } from '@/lib/ui/result-nav'
 import { ArrowLeft, Search, Trash2, X, AlertTriangle } from 'lucide-react'
 import Link from 'next/link'
 import { toast } from 'sonner'
@@ -162,6 +163,21 @@ function NewOrderForm() {
     return () => clearTimeout(t)
   }, [medSearch])
 
+  const pickCustomer = async (c: { id: string; name: string }) => {
+    setCustomerSearch('')
+    setShowCustomerDropdown(false)
+    // Fetch full customer detail to get outstanding balance
+    const res = await fetch(`/api/retailers/${c.id}`)
+    const j = await res.json()
+    setSelectedCustomer({
+      id: j.data.id, name: j.data.name,
+      creditLimit: j.data.creditLimit,
+      outstandingBalance: Number(j.data.outstandingBalance ?? 0),
+      creditDays: j.data.creditDays,
+    })
+  }
+  const customerNav = useResultNav(customers, showCustomerDropdown, pickCustomer, () => setShowCustomerDropdown(false))
+
   const addLine = (med: Medicine) => {
     if (med.totalStock === 0) {
       toast.error(`${med.name} is out of stock and cannot be added.`)
@@ -181,6 +197,8 @@ function NewOrderForm() {
     setMedSearch('')
     setShowMedDropdown(false)
   }
+
+  const medNav = useResultNav(medicines, showMedDropdown, addLine, () => setShowMedDropdown(false), m => m.totalStock > 0)
 
   const removeLine = (id: string) => setLines(ls => ls.filter(l => l.medicine.id !== id))
 
@@ -328,24 +346,13 @@ function NewOrderForm() {
                 onChange={e => setCustomerSearch(e.target.value)}
                 onFocus={() => customers.length > 0 && setShowCustomerDropdown(true)}
                 onBlur={() => setTimeout(() => setShowCustomerDropdown(false), 200)}
+                onKeyDown={customerNav.onKeyDown}
               />
               {showCustomerDropdown && customers.length > 0 && (
                 <div className="absolute z-50 w-full mt-1 bg-white border rounded-lg shadow-lg">
-                  {customers.map(c => (
-                    <button key={c.id} className="w-full text-left px-4 py-2.5 hover:bg-slate-50 text-sm"
-                      onMouseDown={async () => {
-                        setCustomerSearch('')
-                        setShowCustomerDropdown(false)
-                        // Fetch full customer detail to get outstanding balance
-                        const res = await fetch(`/api/retailers/${c.id}`)
-                        const j = await res.json()
-                        setSelectedCustomer({
-                          id: j.data.id, name: j.data.name,
-                          creditLimit: j.data.creditLimit,
-                          outstandingBalance: Number(j.data.outstandingBalance ?? 0),
-                          creditDays: j.data.creditDays,
-                        })
-                      }}>
+                  {customers.map((c, i) => (
+                    <button key={c.id} {...customerNav.rowProps(i)} className={`w-full text-left px-4 py-2.5 hover:bg-slate-50 text-sm ${customerNav.active === i ? 'bg-blue-50' : ''}`}
+                      onMouseDown={() => pickCustomer(c)}>
                       {c.name}
                     </button>
                   ))}
@@ -474,17 +481,19 @@ function NewOrderForm() {
               value={medSearch}
               onChange={e => setMedSearch(e.target.value)}
               onBlur={() => setTimeout(() => setShowMedDropdown(false), 200)}
+              onKeyDown={medNav.onKeyDown}
             />
             {showMedDropdown && medicines.length > 0 && (
               <div className="absolute z-10 w-full mt-1 bg-white border rounded-lg shadow-lg max-h-60 overflow-y-auto">
-                {medicines.map(m => (
+                {medicines.map((m, i) => (
                   <button
                     key={m.id}
+                    {...medNav.rowProps(i)}
                     disabled={m.totalStock === 0}
                     className={`w-full text-left px-4 py-2.5 text-sm flex items-center justify-between gap-2 ${
                       m.totalStock === 0
                         ? 'opacity-50 cursor-not-allowed bg-red-50'
-                        : 'hover:bg-slate-50'
+                        : medNav.active === i ? 'bg-blue-50' : 'hover:bg-slate-50'
                     }`}
                     onMouseDown={() => addLine(m)}
                   >

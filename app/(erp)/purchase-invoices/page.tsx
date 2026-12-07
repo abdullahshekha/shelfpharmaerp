@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
+import { SupplierPickerDialog } from '@/components/shared/SupplierPickerDialog'
 import { useListMemory } from '@/lib/ui/list-memory'
 import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
@@ -9,7 +10,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { formatPKR, formatDate } from '@/lib/utils/format'
-import { FileText, Search, ChevronLeft, ChevronRight, ExternalLink } from 'lucide-react'
+import { FileText, Search, ChevronLeft, ChevronRight, ExternalLink, Plus } from 'lucide-react'
 import Link from 'next/link'
 
 interface PurchaseInvoice {
@@ -48,6 +49,7 @@ export default function PurchaseInvoicesPage() {
   const [supplierFilter, setSupplierFilter] = useState('')
   const [suppliers, setSuppliers] = useState<{ id: string; name: string }[]>([])
   const [page, setPage] = useState(1)
+  const [pickSupplier, setPickSupplier] = useState(false)
 
   // Load supplier list for filter dropdown
   useEffect(() => {
@@ -113,12 +115,21 @@ export default function PurchaseInvoicesPage() {
             </p>
           </div>
         </div>
-        <Link href="/suppliers">
-          <Button variant="outline" size="sm" className="gap-1">
-            <ExternalLink size={13} /> Suppliers
+        <div className="flex gap-2">
+          <Link href="/suppliers">
+            <Button variant="outline" size="sm" className="gap-1">
+              <ExternalLink size={13} /> Suppliers
+            </Button>
+          </Link>
+          <Button size="sm" className="gap-1" onClick={() => setPickSupplier(true)}>
+            <Plus size={13} /> New Purchase Invoice
           </Button>
-        </Link>
+        </div>
       </div>
+      <SupplierPickerDialog
+        open={pickSupplier} onOpenChange={setPickSupplier} suppliers={suppliers} title="New Purchase Invoice: choose supplier"
+        onPick={s => router.push(`/suppliers/${s.id}?newInvoice=1`)}
+      />
 
       {/* Filters */}
       <div className="flex flex-wrap gap-3">

@@ -17,6 +17,7 @@ export function EnterKeyNavigation() {
     function handleKeyDown(e: KeyboardEvent) {
       if (e.key !== 'Enter' || e.shiftKey || e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return
       const target = e.target as HTMLElement | null
+      if (e.defaultPrevented) return // already handled (e.g. a search box picking its highlighted result)
       if (!target || target.tagName !== 'INPUT') return
       const type = (target as HTMLInputElement).type
       if (!NEXT_FIELD_TYPES.has(type)) return

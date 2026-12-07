@@ -12,6 +12,7 @@ import { formatPKR, formatDate } from '@/lib/utils/format'
 import { calcPurchasePrice, calcTradeOfferPercent, calcAitAmount, calcSalesTaxAmount } from '@/lib/utils/pricing'
 import { ArrowLeft, Plus, X, Search } from 'lucide-react'
 import Link from 'next/link'
+import { useResultNav } from '@/lib/ui/result-nav'
 import { toast } from 'sonner'
 
 interface Medicine {
@@ -171,6 +172,17 @@ export default function SupplierDetailPage() {
 
   useEffect(() => { fetchSupplier() }, [fetchSupplier])
 
+  // Arriving from "New Purchase Invoice" on the Purchase Invoices page: open the form straight away.
+  const [autoOpened, setAutoOpened] = useState(false)
+  useEffect(() => {
+    if (autoOpened || !supplier || typeof window === 'undefined') return
+    if (new URLSearchParams(window.location.search).get('newInvoice') === '1') {
+      setAutoOpened(true)
+      setPreviousPayable(String(computeSupplierOutstanding(supplier)))
+      setShowInvoiceForm(true)
+    }
+  }, [supplier, autoOpened])
+
   // Medicine search for invoice form
   useEffect(() => {
     if (!medSearch) { setMedResults([]); return }
@@ -219,6 +231,8 @@ export default function SupplierDetailPage() {
     }))
     setItems(prev => prev.map(i => i.medicineId === med.id ? { ...i, priorBatches } : i))
   }
+
+  const medNav = useResultNav(medResults, showMedDrop, addItem, () => setShowMedDrop(false))
 
   const updateItem = (medicineId: string, patch: Partial<InvoiceItem>) => {
     setItems(prev => prev.map(i => i.medicineId === medicineId ? { ...i, ...patch } : i))
@@ -496,11 +510,12 @@ export default function SupplierDetailPage() {
                 value={medSearch}
                 onChange={e => setMedSearch(e.target.value)}
                 onBlur={() => setTimeout(() => setShowMedDrop(false), 200)}
+                onKeyDown={medNav.onKeyDown}
               />
               {showMedDrop && medResults.length > 0 && (
                 <div className="absolute z-50 w-full mt-1 bg-white border rounded-lg shadow-lg max-h-48 overflow-y-auto">
-                  {medResults.map(m => (
-                    <button key={m.id} className="w-full text-left px-3 py-2 text-sm hover:bg-slate-50 flex justify-between"
+                  {medResults.map((m, i) => (
+                    <button key={m.id} {...medNav.rowProps(i)} className={`w-full text-left px-3 py-2 text-sm hover:bg-slate-50 flex justify-between ${medNav.active === i ? 'bg-blue-50' : ''}`}
                       onMouseDown={() => addItem(m)}>
                       <span className="font-medium">{m.name}</span>
                       <span className="text-slate-400 font-mono text-xs">{m.code}</span>
