@@ -1,6 +1,8 @@
 'use client'
 
 import { useState, useEffect, useCallback } from 'react'
+import { useRouter } from 'next/navigation'
+import { useListMemory } from '@/lib/ui/list-memory'
 import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -34,6 +36,7 @@ interface RetailerInvoice {
 }
 
 function RetailerInvoicesTab() {
+  const router = useRouter()
   const { user } = useCurrentUser()
   const canReturn = ['ADMIN', 'MANAGER', 'SALESMAN'].includes(user?.role ?? '')
   const [invoices, setInvoices]     = useState<RetailerInvoice[]>([])
@@ -58,8 +61,16 @@ function RetailerInvoicesTab() {
     setLoading(false)
   }, [page, status, dateRange])
 
-  useEffect(() => { fetchInvoices() }, [fetchInvoices])
-  useEffect(() => { setPage(1) }, [status, dateRange])
+  const { ready, isRestore } = useListMemory(
+    'invoices', { page, status, dateRange },
+    (s) => { setPage(s.page); setStatus(s.status); setDateRange(s.dateRange) }, !loading,
+  )
+  useEffect(() => { if (ready) fetchInvoices() }, [ready, fetchInvoices])
+  useEffect(() => {
+    if (!ready || isRestore({ page, status, dateRange })) return
+    setPage(1)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, status, dateRange])
 
   return (
     <div className="space-y-4">
@@ -109,7 +120,7 @@ function RetailerInvoicesTab() {
               ) : (
                 invoices.map(inv => (
                   <tr key={inv.id} className="border-b hover:bg-slate-50 cursor-pointer"
-                    onClick={() => window.location.href = `/invoices/${inv.id}`}>
+                    onClick={() => router.push(`/invoices/${inv.id}`)}>
                     <td className="px-4 py-3 font-mono text-xs">{inv.invoiceNumber}</td>
                     <td className="px-4 py-3">
                       <p className="font-medium">{inv.retailer.name}</p>

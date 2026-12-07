@@ -1,6 +1,8 @@
 'use client'
 
 import { useState, useEffect, useCallback } from 'react'
+import { useRouter } from 'next/navigation'
+import { useListMemory } from '@/lib/ui/list-memory'
 import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -27,6 +29,7 @@ interface Order {
 }
 
 export default function OrdersPage() {
+  const router = useRouter()
   const [orders, setOrders]       = useState<Order[]>([])
   const [total, setTotal]         = useState(0)
   const [totalPages, setTotalPages] = useState(1)
@@ -49,8 +52,16 @@ export default function OrdersPage() {
     setLoading(false)
   }, [page, status, dateRange])
 
-  useEffect(() => { fetchOrders() }, [fetchOrders])
-  useEffect(() => { setPage(1) }, [status, dateRange])
+  const { ready, isRestore } = useListMemory(
+    'orders', { page, status, dateRange },
+    (s) => { setPage(s.page); setStatus(s.status); setDateRange(s.dateRange) }, !loading,
+  )
+  useEffect(() => { if (ready) fetchOrders() }, [ready, fetchOrders])
+  useEffect(() => {
+    if (!ready || isRestore({ page, status, dateRange })) return
+    setPage(1)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, status, dateRange])
 
   return (
     <div className="space-y-4">
@@ -112,7 +123,7 @@ export default function OrdersPage() {
                 ) : (
                   orders.map(o => (
                     <tr key={o.id} className="border-b hover:bg-slate-50 cursor-pointer"
-                      onClick={() => window.location.href = `/orders/${o.id}`}>
+                      onClick={() => router.push(`/orders/${o.id}`)}>
                       <td className="px-4 py-3 font-mono text-xs">{o.orderNumber}</td>
                       <td className="px-4 py-3">
                         <div className="font-medium">{o.retailer.name}</div>

@@ -1,6 +1,8 @@
 'use client'
 
 import { useState, useEffect, useCallback } from 'react'
+import { useRouter } from 'next/navigation'
+import { useListMemory } from '@/lib/ui/list-memory'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -23,6 +25,7 @@ interface Retailer {
 }
 
 export default function RetailersPage() {
+  const router = useRouter()
   const [retailers, setRetailers] = useState<Retailer[]>([])
   const [total, setTotal] = useState(0)
   const [page, setPage] = useState(1)
@@ -67,7 +70,11 @@ export default function RetailersPage() {
     setLoading(false)
   }, [page, search, areaId, salesRepId, ordersSort])
 
-  useEffect(() => { fetchRetailers() }, [fetchRetailers])
+  const { ready } = useListMemory(
+    'retailers', { page, search, areaId, salesRepId, ordersSort },
+    (s) => { setPage(s.page); setSearch(s.search); setAreaId(s.areaId); setSalesRepId(s.salesRepId); setOrdersSort(s.ordersSort) }, !loading,
+  )
+  useEffect(() => { if (ready) fetchRetailers() }, [ready, fetchRetailers])
 
   const totalPages = Math.ceil(total / 20)
 
@@ -165,7 +172,7 @@ export default function RetailersPage() {
                     <tr
                       key={r.id}
                       className="border-b hover:bg-slate-50 cursor-pointer"
-                      onClick={() => window.location.href = `/retailers/${r.id}`}
+                      onClick={() => router.push(`/retailers/${r.id}`)}
                     >
                       <td className="px-4 py-3">
                         <div className="font-medium">{r.name}</div>

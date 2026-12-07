@@ -1,6 +1,8 @@
 'use client'
 
 import { useState, useEffect, useCallback } from 'react'
+import { useRouter } from 'next/navigation'
+import { useListMemory } from '@/lib/ui/list-memory'
 import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -36,6 +38,7 @@ const TYPE_LABELS: Record<string, string> = {
 }
 
 export default function PurchaseInvoicesPage() {
+  const router = useRouter()
   const [invoices, setInvoices] = useState<PurchaseInvoice[]>([])
   const [meta, setMeta] = useState<Meta>({ page: 1, pageSize: 20, total: 0, totalPages: 1 })
   const [loading, setLoading] = useState(true)
@@ -68,13 +71,20 @@ export default function PurchaseInvoicesPage() {
     setLoading(false)
   }, [statusFilter, supplierFilter, page])
 
-  useEffect(() => {
-    setPage(1)
-  }, [statusFilter, supplierFilter])
+  const { ready, isRestore } = useListMemory(
+    'purchase-invoices', { page, search, statusFilter, supplierFilter },
+    (s) => { setPage(s.page); setSearch(s.search); setStatusFilter(s.statusFilter); setSupplierFilter(s.supplierFilter) }, !loading,
+  )
 
   useEffect(() => {
-    fetchInvoices()
-  }, [fetchInvoices])
+    if (!ready || isRestore({ page, search, statusFilter, supplierFilter })) return
+    setPage(1)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, statusFilter, supplierFilter])
+
+  useEffect(() => {
+    if (ready) fetchInvoices()
+  }, [ready, fetchInvoices])
 
   // Client-side invoice number search (API doesn't filter by invoice number)
   const visible = search.trim()
@@ -194,7 +204,7 @@ export default function PurchaseInvoicesPage() {
                   <tr
                     key={inv.id}
                     className="border-b hover:bg-slate-50 cursor-pointer"
-                    onClick={() => window.location.href = `/purchase-invoices/${inv.id}`}
+                    onClick={() => router.push(`/purchase-invoices/${inv.id}`)}
                   >
                     <td className="px-4 py-3">
                       <p className="font-mono font-medium text-xs">{inv.invoiceNumber}</p>

@@ -503,7 +503,7 @@ export default function RetailerDetailPage() {
               <tbody>
                 {retailer.orders.map(o => (
                   <tr key={o.id} className="border-b hover:bg-slate-50 cursor-pointer"
-                    onClick={() => window.location.href = `/orders/${o.id}`}>
+                    onClick={() => router.push(`/orders/${o.id}`)}>
                     <td className="px-4 py-2 font-mono text-xs">{o.orderNumber}</td>
                     <td className="px-4 py-2">{formatDate(o.orderDate)}</td>
                     <td className="px-4 py-2">

@@ -1,6 +1,8 @@
 'use client'
 
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
+import { useRouter } from 'next/navigation'
+import { useListMemory } from '@/lib/ui/list-memory'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -28,60 +30,108 @@ function StockBadge({ total, min }: { total: number; min: number }) {
   return <Badge className="bg-green-100 text-green-800 hover:bg-green-100">{total}</Badge>
 }
 
+const CHUNK = 20
+type SortState = { key: 'tp' | 'stock'; dir: 'asc' | 'desc' } | null
+interface Remembered { search: string; category: string; lowStock: boolean; nearExpiry: boolean; sort: SortState; count: number }
+
 export default function InventoryPage() {
+  const router = useRouter()
   const [medicines, setMedicines] = useState<Medicine[]>([])
   const [total, setTotal] = useState(0)
-  const [page, setPage] = useState(1)
   const [search, setSearch] = useState('')
   const [category, setCategory] = useState('')
   const [categories, setCategories] = useState<{ id: string; name: string }[]>([])
   const [lowStock, setLowStock] = useState(false)
   const [nearExpiry, setNearExpiry] = useState(false)
-  const [sort, setSort] = useState<{ key: 'tp' | 'stock'; dir: 'asc' | 'desc' } | null>(null)
+  const [sort, setSort] = useState<SortState>(null)
   const [loading, setLoading] = useState(true)
+  const [loadingMore, setLoadingMore] = useState(false)
+  const sentinel = useRef<HTMLDivElement>(null)
+  const reqId = useRef(0)
+
+  // How many rows to fetch on the first load: 20 normally, or everything that was on screen when the user left.
+  const initialCount = useRef(CHUNK)
+  const { ready } = useListMemory<Remembered>(
+    'inventory',
+    { search, category, lowStock, nearExpiry, sort, count: medicines.length },
+    (s) => {
+      setSearch(s.search); setCategory(s.category); setLowStock(s.lowStock); setNearExpiry(s.nearExpiry); setSort(s.sort)
+      initialCount.current = Math.min(Math.max(CHUNK, Math.ceil((s.count || CHUNK) / CHUNK) * CHUNK), 600)
+    },
+    !loading,
+  )
 
   const hasFilters = !!(search || category || lowStock || nearExpiry || sort)
+  const hasMore = medicines.length < total
 
   const clearFilters = () => {
-    setSearch(''); setCategory(''); setLowStock(false); setNearExpiry(false); setSort(null); setPage(1)
+    setSearch(''); setCategory(''); setLowStock(false); setNearExpiry(false); setSort(null)
   }
 
   // Click cycles: ascending -> descending -> off
   const toggleSort = (key: 'tp' | 'stock') => {
     setSort((s) => (s?.key !== key ? { key, dir: 'asc' } : s.dir === 'asc' ? { key, dir: 'desc' } : null))
-    setPage(1)
   }
 
   const SortIcon = ({ k }: { k: 'tp' | 'stock' }) =>
     sort?.key !== k ? <ArrowUpDown size={12} className="text-slate-400" />
       : sort.dir === 'asc' ? <ArrowUp size={12} /> : <ArrowDown size={12} />
 
-
   useEffect(() => {
     fetch('/api/categories').then(r => r.json()).then(j => setCategories(j.data ?? []))
   }, [])
 
-  const fetchMedicines = useCallback(async () => {
-    setLoading(true)
+  const query = useCallback((page: number, pageSize: number) => {
     const params = new URLSearchParams({
       page: String(page),
-      pageSize: '20',
+      pageSize: String(pageSize),
       search,
       category,
       lowStock: String(lowStock),
       nearExpiry: String(nearExpiry),
     })
     if (sort) params.set('sort', `${sort.key}_${sort.dir}`)
-    const res = await fetch(`/api/inventory?${params}`)
-    const json = await res.json()
-    setMedicines(json.data ?? [])
-    setTotal(json.meta?.total ?? 0)
-    setLoading(false)
-  }, [page, search, category, lowStock, nearExpiry, sort])
+    return fetch(`/api/inventory?${params}`).then(r => r.json())
+  }, [search, category, lowStock, nearExpiry, sort])
 
-  useEffect(() => { fetchMedicines() }, [fetchMedicines])
+  // Filters changed (or first load): start again from the top. Debounced so typing in search does not fire per key.
+  useEffect(() => {
+    if (!ready) return
+    const id = ++reqId.current
+    setLoading(true)
+    const size = initialCount.current
+    initialCount.current = CHUNK // a restore only applies to the first load
+    const t = setTimeout(async () => {
+      const json = await query(1, size)
+      if (id !== reqId.current) return
+      setMedicines(json.data ?? [])
+      setTotal(json.meta?.total ?? 0)
+      setLoading(false)
+    }, 250)
+    return () => clearTimeout(t)
+  }, [ready, query])
 
-  const totalPages = Math.ceil(total / 20)
+  const loadMore = useCallback(async () => {
+    if (loading || loadingMore || medicines.length >= total) return
+    const id = reqId.current
+    setLoadingMore(true)
+    const json = await query(Math.floor(medicines.length / CHUNK) + 1, CHUNK)
+    if (id === reqId.current) {
+      setMedicines(prev => {
+        const seen = new Set(prev.map(m => m.id))
+        return [...prev, ...(json.data ?? []).filter((m: Medicine) => !seen.has(m.id))]
+      })
+    }
+    setLoadingMore(false)
+  }, [loading, loadingMore, medicines.length, total, query])
+
+  useEffect(() => {
+    const el = sentinel.current
+    if (!el || loading) return
+    const io = new IntersectionObserver((entries) => { if (entries[0].isIntersecting) loadMore() }, { rootMargin: '400px' })
+    io.observe(el)
+    return () => io.disconnect()
+  }, [loading, loadMore])
 
   return (
     <div className="space-y-4">
@@ -105,14 +155,14 @@ export default function InventoryPage() {
             placeholder="Search by name, generic name, code, manufacturer..."
             className="pl-9"
             value={search}
-            onChange={(e) => { setSearch(e.target.value); setPage(1) }}
+            onChange={(e) => { setSearch(e.target.value) }}
           />
         </div>
 
         <Select
           items={[{ value: 'all', label: 'All Categories' }, ...categories.map(c => ({ value: c.name, label: c.name }))]}
           value={category || 'all'}
-          onValueChange={(v) => { setCategory(v === 'all' ? '' : (v ?? '')); setPage(1) }}
+          onValueChange={(v) => { setCategory(v === 'all' ? '' : (v ?? '')) }}
         >
           <SelectTrigger className="w-40">
             <SelectValue placeholder="Category" />
@@ -127,7 +177,7 @@ export default function InventoryPage() {
           variant={lowStock ? 'default' : 'outline'}
           size="sm"
           className="gap-1"
-          onClick={() => { setLowStock(!lowStock); setPage(1) }}
+          onClick={() => { setLowStock(!lowStock) }}
         >
           <AlertTriangle size={14} /> Low Stock
         </Button>
@@ -136,7 +186,7 @@ export default function InventoryPage() {
           variant={nearExpiry ? 'default' : 'outline'}
           size="sm"
           className="gap-1"
-          onClick={() => { setNearExpiry(!nearExpiry); setPage(1) }}
+          onClick={() => { setNearExpiry(!nearExpiry) }}
         >
           <Clock size={14} /> Near Expiry
         </Button>
@@ -191,7 +241,7 @@ export default function InventoryPage() {
                     <tr
                       key={m.id}
                       className="border-b hover:bg-slate-50 transition-colors cursor-pointer"
-                      onClick={() => window.location.href = `/inventory/${m.id}`}
+                      onClick={() => router.push(`/inventory/${m.id}`)}
                     >
                       <td className="px-4 py-3 font-mono text-xs text-slate-500">{m.code}</td>
                       <td className="px-4 py-3">
@@ -221,22 +271,10 @@ export default function InventoryPage() {
         </CardContent>
       </Card>
 
-      {/* Pagination */}
-      {totalPages > 1 && (
-        <div className="flex items-center justify-between">
-          <p className="text-sm text-slate-500">
-            Page {page} of {totalPages} ({total} total)
-          </p>
-          <div className="flex gap-2">
-            <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage(p => p - 1)}>
-              Previous
-            </Button>
-            <Button variant="outline" size="sm" disabled={page >= totalPages} onClick={() => setPage(p => p + 1)}>
-              Next
-            </Button>
-          </div>
-        </div>
-      )}
+      {/* Infinite scroll: the next 20 load as this marker nears the viewport */}
+      <div ref={sentinel} className="h-8 flex items-center justify-center text-sm text-slate-400">
+        {loadingMore ? 'Loading more...' : !loading && medicines.length > 0 && !hasMore ? `All ${total} medicines shown` : ''}
+      </div>
     </div>
   )
 }
