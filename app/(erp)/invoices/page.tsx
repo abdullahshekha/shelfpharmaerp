@@ -119,7 +119,7 @@ function RetailerInvoicesTab() {
                 <tr><td colSpan={6} className="text-center py-12 text-slate-400">No invoices found</td></tr>
               ) : (
                 invoices.map(inv => (
-                  <tr key={inv.id} className="border-b hover:bg-slate-50 cursor-pointer"
+                  <tr data-nav-row key={inv.id} className="border-b hover:bg-slate-50 cursor-pointer"
                     onClick={() => router.push(`/invoices/${inv.id}`)}>
                     <td className="px-4 py-3 font-mono text-xs">{inv.invoiceNumber}</td>
                     <td className="px-4 py-3">

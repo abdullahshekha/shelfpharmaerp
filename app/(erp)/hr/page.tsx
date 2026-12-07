@@ -223,7 +223,7 @@ export default function HRPage() {
               </thead>
               <tbody>
                 {employees.map(emp => (
-                  <tr key={emp.id} className="border-b hover:bg-slate-50 cursor-pointer"
+                  <tr data-nav-row key={emp.id} className="border-b hover:bg-slate-50 cursor-pointer"
                     onClick={() => router.push(`/hr/${emp.id}`)}>
                     <td className="px-4 py-3 font-medium">{emp.name}</td>
                     <td className="px-4 py-3">

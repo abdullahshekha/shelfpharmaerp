@@ -169,7 +169,7 @@ export default function RetailersPage() {
                   </tr>
                 ) : (
                   retailers.map((r) => (
-                    <tr
+                    <tr data-nav-row
                       key={r.id}
                       className="border-b hover:bg-slate-50 cursor-pointer"
                       onClick={() => router.push(`/retailers/${r.id}`)}

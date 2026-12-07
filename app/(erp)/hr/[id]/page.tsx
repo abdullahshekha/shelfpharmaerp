@@ -281,7 +281,7 @@ export default function EmployeeDetailPage() {
             <table className="w-full text-sm">
               <tbody>
                 {employee.retailers.map(r => (
-                  <tr key={r.id} className="border-b hover:bg-slate-50 cursor-pointer" onClick={() => router.push(`/retailers/${r.id}`)}>
+                  <tr data-nav-row key={r.id} className="border-b hover:bg-slate-50 cursor-pointer" onClick={() => router.push(`/retailers/${r.id}`)}>
                     <td className="px-4 py-2 font-medium">{r.name}</td>
                     <td className="px-4 py-2 text-slate-500">{r.area?.name ?? '—'}</td>
                   </tr>

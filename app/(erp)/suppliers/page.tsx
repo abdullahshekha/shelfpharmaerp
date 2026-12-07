@@ -242,7 +242,7 @@ export default function SuppliersPage() {
       ) : (
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {suppliers.map(s => (
-            <Link key={s.id} href={`/suppliers/${s.id}`}>
+            <Link key={s.id} href={`/suppliers/${s.id}`} data-nav-row className="block rounded-xl">
               <Card className="hover:shadow-md transition-shadow cursor-pointer h-full">
                 <CardContent className="pt-4 space-y-2">
                   <div className="flex items-start justify-between">

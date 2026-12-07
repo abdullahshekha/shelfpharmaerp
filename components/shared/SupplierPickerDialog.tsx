@@ -23,7 +23,7 @@ export function SupplierPickerDialog({ open, onOpenChange, suppliers, title, onP
     <Dialog open={open} onOpenChange={o => { if (!o) setQ(''); onOpenChange(o) }}>
       <DialogContent>
         <DialogHeader><DialogTitle>{title}</DialogTitle></DialogHeader>
-        <Input autoFocus placeholder="Type a supplier name..." value={q} onChange={e => setQ(e.target.value)} onKeyDown={nav.onKeyDown} />
+        <Input autoFocus placeholder="Type a supplier name..." value={q} onChange={e => setQ(e.target.value)} {...nav.inputProps} />
         <div className="max-h-72 overflow-y-auto border rounded-md">
           {shown.length === 0 ? <p className="px-3 py-3 text-sm text-slate-400">No suppliers match</p> : shown.map((s, i) => (
             <button key={s.id} type="button" {...nav.rowProps(i)}

@@ -122,7 +122,7 @@ export default function OrdersPage() {
                   <tr><td colSpan={6} className="text-center py-12 text-slate-400">No orders found</td></tr>
                 ) : (
                   orders.map(o => (
-                    <tr key={o.id} className="border-b hover:bg-slate-50 cursor-pointer"
+                    <tr data-nav-row key={o.id} className="border-b hover:bg-slate-50 cursor-pointer"
                       onClick={() => router.push(`/orders/${o.id}`)}>
                       <td className="px-4 py-3 font-mono text-xs">{o.orderNumber}</td>
                       <td className="px-4 py-3">

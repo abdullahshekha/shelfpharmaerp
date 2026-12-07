@@ -69,7 +69,7 @@ export function PartyPicker({ kind, value, onChange }: Props) {
         onChange={e => { setQ(e.target.value); setOpen(true) }}
         onFocus={() => setOpen(true)}
         onBlur={() => setTimeout(() => setOpen(false), 150)}
-        onKeyDown={nav.onKeyDown}
+        {...nav.inputProps}
       />
       {open && (
         <div className="absolute z-[60] mt-1 w-60 max-h-48 overflow-auto rounded-md border bg-white shadow-md">

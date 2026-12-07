@@ -510,7 +510,7 @@ export default function SupplierDetailPage() {
                 value={medSearch}
                 onChange={e => setMedSearch(e.target.value)}
                 onBlur={() => setTimeout(() => setShowMedDrop(false), 200)}
-                onKeyDown={medNav.onKeyDown}
+                {...medNav.inputProps}
               />
               {showMedDrop && medResults.length > 0 && (
                 <div className="absolute z-50 w-full mt-1 bg-white border rounded-lg shadow-lg max-h-48 overflow-y-auto">

@@ -238,7 +238,7 @@ export default function InventoryPage() {
                   </tr>
                 ) : (
                   medicines.map((m) => (
-                    <tr
+                    <tr data-nav-row
                       key={m.id}
                       className="border-b hover:bg-slate-50 transition-colors cursor-pointer"
                       onClick={() => router.push(`/inventory/${m.id}`)}

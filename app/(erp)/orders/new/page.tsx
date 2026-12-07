@@ -346,7 +346,7 @@ function NewOrderForm() {
                 onChange={e => setCustomerSearch(e.target.value)}
                 onFocus={() => customers.length > 0 && setShowCustomerDropdown(true)}
                 onBlur={() => setTimeout(() => setShowCustomerDropdown(false), 200)}
-                onKeyDown={customerNav.onKeyDown}
+                {...customerNav.inputProps}
               />
               {showCustomerDropdown && customers.length > 0 && (
                 <div className="absolute z-50 w-full mt-1 bg-white border rounded-lg shadow-lg">
@@ -481,7 +481,7 @@ function NewOrderForm() {
               value={medSearch}
               onChange={e => setMedSearch(e.target.value)}
               onBlur={() => setTimeout(() => setShowMedDropdown(false), 200)}
-              onKeyDown={medNav.onKeyDown}
+              {...medNav.inputProps}
             />
             {showMedDropdown && medicines.length > 0 && (
               <div className="absolute z-10 w-full mt-1 bg-white border rounded-lg shadow-lg max-h-60 overflow-y-auto">

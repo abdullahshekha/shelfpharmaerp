@@ -181,7 +181,7 @@ export default function OfferListPage() {
                 </thead>
                 <tbody>
                   {lists.map(list => (
-                    <tr key={list.id} className="border-b hover:bg-slate-50 cursor-pointer" onClick={() => window.location.assign(`/offer-list/${list.id}`)}>
+                    <tr data-nav-row key={list.id} className="border-b hover:bg-slate-50 cursor-pointer" onClick={() => window.location.assign(`/offer-list/${list.id}`)}>
                       <td className="px-4 py-3 font-mono font-bold">{list.listNumber}</td>
                       <td className="px-4 py-3">{list.name ?? <span className="text-slate-400">—</span>}</td>
                       <td className="px-4 py-3">{formatDate(list.listDate)}</td>

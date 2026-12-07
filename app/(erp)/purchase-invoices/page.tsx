@@ -212,7 +212,7 @@ export default function PurchaseInvoicesPage() {
               </thead>
               <tbody>
                 {visible.map(inv => (
-                  <tr
+                  <tr data-nav-row
                     key={inv.id}
                     className="border-b hover:bg-slate-50 cursor-pointer"
                     onClick={() => router.push(`/purchase-invoices/${inv.id}`)}

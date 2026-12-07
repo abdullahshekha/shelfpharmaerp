@@ -30,5 +30,8 @@ export function useResultNav<T>(items: T[], open: boolean, onPick: (item: T) => 
     ref: (el: HTMLElement | null) => { if (el && i === active) el.scrollIntoView({ block: 'nearest' }) },
   })
 
-  return { active, onKeyDown, rowProps }
+  /** Spread on the search input: tells the global Enter/row handlers a dropdown is open and owns the keys. */
+  const inputProps = { onKeyDown, 'data-result-open': open && items.length > 0 ? 'true' : 'false' } as const
+
+  return { active, onKeyDown, inputProps, rowProps }
 }
