@@ -13,7 +13,7 @@ export async function GET(req: NextRequest) {
   const user = getUserFromRequest(req)
   if (!user.id || !(canManageCheques(user.role) || (ASSIGNEE_ROLES as readonly string[]).includes(user.role))) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
   const data = await prisma.account.findMany({
-    where: { type: 'ASSET', subType: 'BANK', ...(req.nextUrl.searchParams.get('includeInactive') === '1' ? {} : { isActive: true }) },
+    where: { type: 'ASSET', subType: 'BANK', children: { none: {} }, ...(req.nextUrl.searchParams.get('includeInactive') === '1' ? {} : { isActive: true }) },
     select: { id: true, code: true, name: true, isActive: true },
     orderBy: { code: 'asc' },
   })

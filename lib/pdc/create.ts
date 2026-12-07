@@ -61,6 +61,9 @@ export async function assertBankAccount(id: string, db: ReadDb = prisma): Promis
   if (!acc || !acc.isActive || acc.type !== 'ASSET' || acc.subType !== 'BANK') {
     throw new ChequeError(400, 'Bank account must be an active bank (asset) account')
   }
+  if ((await db.account.count({ where: { parentId: id } })) > 0) {
+    throw new ChequeError(400, 'Choose one of the bank accounts inside the Bank category, not the category itself')
+  }
 }
 
 /** Validates exactly one party matching the direction and that it exists; throws ChequeError. */

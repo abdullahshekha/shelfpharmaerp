@@ -34,7 +34,9 @@ export async function POST(req: NextRequest) {
           if (!used.has(String(c))) { code = String(c); break }
         }
         if (!code) return { error: 'No free bank account codes left (1011-1099)' as const }
-        return { account: await tx.account.create({ data: { code, name, type: 'ASSET', subType: 'BANK', isSystem: false } }) }
+        // Every bank lives inside the 1010 Bank category (a GL group), never beside it.
+        const group = await tx.account.findUnique({ where: { systemKey: 'BANK' }, select: { id: true } })
+        return { account: await tx.account.create({ data: { code, name, type: 'ASSET', subType: 'BANK', parentId: group?.id ?? null, isSystem: false } }) }
       },
       { maxWait: 10000, timeout: 15000 },
     )

@@ -11,7 +11,7 @@ import { formatPKR, formatDate } from '@/lib/utils/format'
 import { downloadCsv } from '@/lib/utils/csv'
 import { CalendarClock, Download, Pencil, Plus, Trash2, XCircle } from 'lucide-react'
 import { AccountSelect } from './AccountSelect'
-import { karachiDay, toDateInput, todayKarachi, type Account } from './types'
+import { groupIds, karachiDay, toDateInput, todayKarachi, type Account } from './types'
 
 interface Asset {
   id: string; name: string; category: string | null; notes: string | null; purchaseDate: string
@@ -76,7 +76,7 @@ export function FixedAssets() {
       if (!r1.ok) { toast.error(j1.error ?? 'Could not load fixed assets'); return }
       setAssets(j1.data ?? [])
       setMeta(j1.meta ?? null)
-      if (r2.ok) setFunding((j2.data as Account[]).filter(isFunding))
+      if (r2.ok) { const all = j2.data as Account[]; const g = groupIds(all); setFunding(all.filter(a => isFunding(a) && !g.has(a.id))) }
       else toast.error(j2.error ?? 'Could not load accounts')
     } catch {
       if (id === reqId.current) toast.error('Network error loading fixed assets')

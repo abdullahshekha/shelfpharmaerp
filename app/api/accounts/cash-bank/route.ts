@@ -20,7 +20,7 @@ export async function GET(req: NextRequest) {
 
   await ensureChart(prisma)
   const [accounts, settings] = await Promise.all([
-    prisma.account.findMany({ where: { type: 'ASSET', subType: { in: ['CASH', 'BANK'] }, isActive: true }, orderBy: { code: 'asc' } }),
+    prisma.account.findMany({ where: { type: 'ASSET', subType: { in: ['CASH', 'BANK'] }, isActive: true, children: { none: {} } }, orderBy: { code: 'asc' } }),
     getSettings(prisma),
   ])
   const sums = await prisma.journalLine.groupBy({

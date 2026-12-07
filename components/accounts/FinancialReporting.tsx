@@ -10,7 +10,7 @@ import { ProfitLossView } from './ProfitLossView'
 import { ReportTable, ExportButton, linesToCsv, useReport, ReportError, NoGoLiveBanner, OutOfBalance, type ReportLine } from './ReportTable'
 
 type Tab = 'tb' | 'pl' | 'bs'
-type Row = { accountId: string; code: string; name: string; amount: number }
+type Row = { accountId: string; code: string; name: string; amount: number; level?: 1; isGroup?: boolean }
 
 interface TB {
   rows: { accountId: string; code: string; name: string; type: string; debit: number; credit: number }[]
@@ -83,7 +83,7 @@ function TrialBalanceTab() {
 }
 
 function bsLines(d: BS): ReportLine[] {
-  const rows = (r: Row[]): ReportLine[] => r.map(x => ({ label: x.name, code: x.code, amount: x.amount }))
+  const rows = (r: Row[]): ReportLine[] => r.map(x => ({ label: x.name, code: x.code, amount: x.amount, ...(x.level ? { level: 1 as const } : {}), ...(x.isGroup ? { kind: 'subtotal' as const } : {}) }))
   return [
     { label: 'Assets', kind: 'head' }, ...rows(d.assets), { label: 'Total assets', kind: 'grand', amount: d.totalAssets },
     { label: 'Liabilities', kind: 'head' }, ...rows(d.liabilities), { label: 'Total liabilities', kind: 'total', amount: d.totalLiabilities },

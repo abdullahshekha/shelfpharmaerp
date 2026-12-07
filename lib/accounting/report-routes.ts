@@ -12,7 +12,7 @@ import {
 const bad = (error: string) => NextResponse.json({ error }, { status: 400 })
 
 async function loadAccounts(): Promise<ReportAccount[]> {
-  const rows = await prisma.account.findMany({ select: { id: true, code: true, name: true, type: true, subType: true, systemKey: true } })
+  const rows = await prisma.account.findMany({ select: { id: true, code: true, name: true, type: true, subType: true, systemKey: true, parentId: true } })
   return rows as ReportAccount[]
 }
 

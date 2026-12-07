@@ -143,3 +143,23 @@ test('property: random balanced ledgers -> TB debits = credits, balance sheet ba
     assert.equal(Math.round(pl.netProfit * 100), Math.round(bs.retainedEarnings * 100), `seed ${seed} P&L`)
   }
 })
+
+test('nestUnderParents: banks sit under the Bank category with a subtotal', async () => {
+  const { nestUnderParents } = await import('../../lib/accounting/reports')
+  const accounts: any[] = [
+    { id: 'g', code: '1010', name: 'Bank', type: 'ASSET', subType: 'BANK' },
+    { id: 'a', code: '1011', name: 'Meezan', type: 'ASSET', subType: 'BANK', parentId: 'g' },
+    { id: 'b', code: '1012', name: 'UBL', type: 'ASSET', subType: 'BANK', parentId: 'g' },
+    { id: 'c', code: '1000', name: 'Cash', type: 'ASSET', subType: 'CASH' },
+  ]
+  const rows = [
+    { accountId: 'a', code: '1011', name: 'Meezan', amount: 100.5 },
+    { accountId: 'b', code: '1012', name: 'UBL', amount: 50.25 },
+    { accountId: 'c', code: '1000', name: 'Cash', amount: 10 },
+  ]
+  const out = nestUnderParents(rows, accounts)
+  assert.deepEqual(out.map((r) => r.code), ['1000', '1010', '1011', '1012'])
+  assert.equal(out[1].isGroup, true)
+  assert.equal(out[1].amount, 150.75)
+  assert.equal(out[2].level, 1)
+})

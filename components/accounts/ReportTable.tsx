@@ -12,7 +12,8 @@ export interface ReportLine {
   label: string
   code?: string
   amount?: number
-  kind?: 'head' | 'row' | 'total' | 'grand'
+  kind?: 'head' | 'row' | 'total' | 'grand' | 'subtotal'
+  level?: 1
 }
 
 export function ReportTable({ lines, loading, empty = 'No activity.' }: { lines: ReportLine[]; loading?: boolean; empty?: string }) {
@@ -29,10 +30,10 @@ export function ReportTable({ lines, loading, empty = 'No activity.' }: { lines:
               const k = l.kind ?? 'row'
               return (
                 <tr key={i} className={`border-b ${k === 'head' ? 'bg-slate-50' : ''} ${k === 'grand' ? 'bg-slate-100' : ''}`}>
-                  <td className={`px-4 py-2 ${k === 'head' ? 'font-semibold text-slate-700' : k === 'row' ? 'pl-8' : 'font-semibold'}`}>
+                  <td className={`px-4 py-2 ${k === 'head' ? 'font-semibold text-slate-700' : k === 'row' ? (l.level ? 'pl-14' : 'pl-8') : k === 'subtotal' ? 'pl-8 font-medium' : 'font-semibold'}`}>
                     {l.code && <span className="text-slate-400 mr-2 font-mono text-xs">{l.code}</span>}{l.label}
                   </td>
-                  <td className={`px-4 py-2 text-right whitespace-nowrap ${k === 'row' ? '' : 'font-semibold'} ${l.amount !== undefined && l.amount < 0 ? 'text-red-600' : ''}`}>
+                  <td className={`px-4 py-2 text-right whitespace-nowrap ${k === 'row' ? '' : k === 'subtotal' ? 'font-medium' : 'font-semibold'} ${l.amount !== undefined && l.amount < 0 ? 'text-red-600' : ''}`}>
                     {l.amount === undefined ? '' : formatPKR(l.amount)}
                   </td>
                 </tr>

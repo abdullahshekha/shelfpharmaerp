@@ -11,6 +11,7 @@ export interface ReportAccount {
   type: ReportAccountType
   subType: string | null
   systemKey?: string | null
+  parentId?: string | null
 }
 
 /** Sum of debits/credits (integer paisa) posted to one account in the window being reported. */
@@ -111,6 +112,43 @@ export interface ReportRow {
   code: string
   name: string
   amount: number
+  level?: 1 // an account shown inside its parent category
+  isGroup?: boolean // a category row: amount = its own balance + everything inside it
+}
+
+/**
+ * Shows accounts under their parent category (e.g. every bank under 1010 Bank): the parent row carries the subtotal and
+ * is followed by its children. A parent with no row of its own (zero balance) is created so children never float.
+ * Display only: callers compute totals from the accounts, never from these rows.
+ */
+export function nestUnderParents(rows: ReportRow[], accounts: ReportAccount[]): ReportRow[] {
+  const byId = new Map(accounts.map((a) => [a.id, a]))
+  const kids = new Map<string, ReportRow[]>()
+  const tops: ReportRow[] = []
+  for (const r of rows) {
+    const pid = byId.get(r.accountId)?.parentId
+    const parent = pid ? byId.get(pid) : undefined
+    if (!parent) { tops.push(r); continue }
+    const list = kids.get(parent.id) ?? []
+    list.push({ ...r, level: 1 })
+    kids.set(parent.id, list)
+  }
+  for (const pid of Array.from(kids.keys())) {
+    if (!tops.some((t) => t.accountId === pid)) {
+      const p = byId.get(pid)!
+      tops.push({ accountId: p.id, code: p.code, name: p.name, amount: 0 })
+    }
+  }
+  tops.sort((a, b) => (a.code < b.code ? -1 : a.code > b.code ? 1 : 0))
+  const out: ReportRow[] = []
+  for (const t of tops) {
+    const k = kids.get(t.accountId)
+    if (!k) { out.push(t); continue }
+    const sum = k.reduce((s, x) => s + Math.round(x.amount * 100), 0)
+    out.push({ ...t, isGroup: true, amount: fromPaisa(Math.round(t.amount * 100) + sum) })
+    out.push(...k)
+  }
+  return out
 }
 export interface ProfitAndLoss {
   income: ReportRow[] // non-contra income accounts (credit-normal)
@@ -204,8 +242,8 @@ export function balanceSheet(accounts: ReportAccount[], sums: AccountSum[], opts
   const totalEquity = te + earnings
   const diff = ta - (tl + totalEquity)
   return {
-    assets, totalAssets: fromPaisa(ta),
-    liabilities, totalLiabilities: fromPaisa(tl),
+    assets: nestUnderParents(assets, accounts), totalAssets: fromPaisa(ta),
+    liabilities: nestUnderParents(liabilities, accounts), totalLiabilities: fromPaisa(tl),
     equity, retainedEarnings: fromPaisa(earnings), totalEquity: fromPaisa(totalEquity),
     totalLiabilitiesAndEquity: fromPaisa(tl + totalEquity),
     difference: fromPaisa(diff), balanced: diff === 0,

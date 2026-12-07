@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { RefreshCw } from 'lucide-react'
 import { AccountSelect } from './AccountSelect'
-import { toDateInput, type Account, type AccountingSettings } from './types'
+import { groupIds, toDateInput, type Account, type AccountingSettings } from './types'
 
 interface RebuildTotals { total: number; posted: number; removed: number; unchanged: number; orphansRemoved: number }
 interface RebuildResult {
@@ -53,7 +53,8 @@ export function AccountingSettingsCard({ accounts }: { accounts: Account[] }) {
     bank !== (settings.defaultBankAccountId ?? '')
   )
 
-  const bankAccounts = accounts.filter(a => a.isActive && a.type === 'ASSET' && (a.subType === 'BANK' || a.subType === 'CASH'))
+  const groups = groupIds(accounts)
+  const bankAccounts = accounts.filter(a => a.isActive && !groups.has(a.id) && a.type === 'ASSET' && (a.subType === 'BANK' || a.subType === 'CASH'))
 
   const save = async () => {
     setSaving(true)

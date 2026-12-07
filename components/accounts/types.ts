@@ -11,6 +11,9 @@ export interface Account {
   balance?: number
 }
 
+/** Accounts that hold other accounts (e.g. the 1010 Bank category) are groups: nothing is posted to them directly. */
+export const groupIds = (accts: { parentId: string | null }[]) => new Set(accts.map(a => a.parentId).filter((x): x is string => !!x))
+
 export const ACCOUNT_TYPES: Account['type'][] = ['ASSET', 'LIABILITY', 'EQUITY', 'INCOME', 'EXPENSE']
 
 export const TYPE_LABELS: Record<Account['type'], string> = {

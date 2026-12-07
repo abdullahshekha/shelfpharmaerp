@@ -11,7 +11,7 @@ import { formatPKR, formatDate } from '@/lib/utils/format'
 import { downloadCsv } from '@/lib/utils/csv'
 import { ArrowLeft, Banknote, Download, Plus, RotateCcw, Send, Trash2 } from 'lucide-react'
 import { AccountSelect } from './AccountSelect'
-import { todayKarachi, type Account } from './types'
+import { groupIds, todayKarachi, type Account } from './types'
 
 interface Totals { count: number; salary: number; deduction: number; bonus: number; net: number }
 interface RunSummary { id: string; month: string; status: 'DRAFT' | 'POSTED' | 'PAID'; updatedAt: string; totals: Totals }
@@ -214,7 +214,7 @@ export function Payroll() {
     try {
       const res = await fetch('/api/accounts/accounts')
       const j = await res.json().catch(() => ({}))
-      if (res.ok) setCashAccounts((j.data as Account[]).filter(isCashBank))
+      if (res.ok) { const all = j.data as Account[]; const g = groupIds(all); setCashAccounts(all.filter(a => isCashBank(a) && !g.has(a.id))) }
       else toast.error(j.error ?? 'Could not load accounts')
     } catch { toast.error('Network error loading accounts') }
   }

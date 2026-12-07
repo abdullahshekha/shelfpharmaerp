@@ -44,6 +44,9 @@ export async function PUT(req: NextRequest) {
       if (acc.type !== 'ASSET' || (acc.subType !== 'BANK' && acc.subType !== 'CASH')) {
         return NextResponse.json({ error: 'Default bank account must be a cash or bank account' }, { status: 400 })
       }
+      if ((await prisma.account.count({ where: { parentId: acc.id } })) > 0) {
+        return NextResponse.json({ error: 'That is a bank category (it holds other accounts); choose one of the bank accounts inside it' }, { status: 400 })
+      }
       data.defaultBankAccountId = acc.id
     }
   }

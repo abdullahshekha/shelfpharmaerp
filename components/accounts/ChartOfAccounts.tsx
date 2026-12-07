@@ -88,7 +88,11 @@ export function ChartOfAccounts() {
       <AccountingSettingsCard accounts={accounts} />
 
       {ACCOUNT_TYPES.map(type => {
-        const rows = visible.filter(a => a.type === type)
+        // A parent row is followed by its children (indented); orphans keep code order
+        const ofType = visible.filter(a => a.type === type)
+        const ids = new Set(ofType.map(a => a.id))
+        const tops = ofType.filter(a => !a.parentId || !ids.has(a.parentId))
+        const rows = tops.flatMap(a => [a, ...ofType.filter(c => c.parentId === a.id)])
         return (
           <Card key={type}>
             <CardContent className="p-0">
@@ -102,8 +106,9 @@ export function ChartOfAccounts() {
                   ) : rows.map(a => (
                     <tr key={a.id} className={`border-b last:border-0 ${a.isActive ? '' : 'opacity-50'}`}>
                       <td className="px-4 py-2 w-24 font-mono text-slate-500">{a.code}</td>
-                      <td className="px-2 py-2">
+                      <td className={`px-2 py-2 ${a.parentId && ids.has(a.parentId) ? 'pl-8' : ''}`}>
                         {a.name}
+                        {ofType.some(c => c.parentId === a.id) && <span className="ml-2 text-xs text-blue-600">category</span>}
                         {a.subType && <span className="ml-2 text-xs text-slate-400">{a.subType}</span>}
                       </td>
                       <td className="px-2 py-2 text-right whitespace-nowrap">
