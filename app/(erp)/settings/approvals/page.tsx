@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input'
 import { formatDate } from '@/lib/utils/format'
 import { CheckSquare, CheckCircle, XCircle, Clock } from 'lucide-react'
 import { toast } from 'sonner'
+import Link from 'next/link'
 import { PendingSalesReturns } from '@/components/returns/PendingSalesReturns'
 
 interface Approval {
@@ -20,6 +21,17 @@ interface Approval {
   reviewedAt: string | null
   reviewNote: string | null
   requestedBy: { name: string; role: string }
+}
+
+function recordHref(model: string, id: string): string | null {
+  switch (model) {
+    case 'Order': case 'Order-Hard': return `/orders/${id}`
+    case 'Retailer': return `/retailers/${id}`
+    case 'Supplier': return `/suppliers/${id}`
+    case 'Medicine': return `/inventory/${id}`
+    case 'Employee': return `/hr/${id}`
+    default: return null
+  }
 }
 
 const STATUS_COLORS: Record<string, string> = {
@@ -120,7 +132,10 @@ export default function ApprovalsPage() {
                       </span>
                     </div>
                     <p className="font-medium text-slate-900">
-                      Delete <span className="text-blue-700">{a.model}</span>: {a.recordLabel}
+                      Delete <span className="text-blue-700">{a.model}</span>:{' '}
+                      {a.status === 'PENDING' && recordHref(a.model, a.recordId)
+                        ? <Link href={recordHref(a.model, a.recordId)!} className="underline hover:text-blue-700">{a.recordLabel}</Link>
+                        : a.recordLabel}
                     </p>
                     <p className="text-sm text-slate-500 mt-0.5">
                       Requested by <strong>{a.requestedBy.name}</strong> ({a.requestedBy.role})

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
+import Link from 'next/link'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -223,7 +224,13 @@ export function ChequeTable({ rows, loading, user, banks, onChanged, onEdit }: P
                     <p className="text-[11px] text-slate-400">{c.direction === 'RECEIVABLE' ? 'Receivable' : 'Payable'}</p>
                   </td>
                   <td className="px-4 py-3">
-                    <p className="font-medium">{party}</p>
+                    <p className="font-medium">
+                      {c.retailer
+                        ? <Link href={`/retailers/${c.retailer.id}`} className="hover:underline hover:text-blue-700">{party}</Link>
+                        : c.supplier
+                          ? <Link href={`/suppliers/${c.supplier.id}`} className="hover:underline hover:text-blue-700">{party}</Link>
+                          : party}
+                    </p>
                     {c.notes && <p className="text-xs text-slate-400 max-w-[14rem] truncate" title={c.notes}>{c.notes}</p>}
                   </td>
                   <td className="px-4 py-3 text-right font-medium whitespace-nowrap">{formatPKR(c.amount)}</td>
