@@ -133,7 +133,7 @@ function NewPurchaseReturnForm() {
       </div>
 
       {!header && !loadingInvoice && (
-        <Card>
+        <Card className="overflow-visible">
           <CardHeader><CardTitle className="text-base">Choose the purchase invoice to return against</CardTitle></CardHeader>
           <CardContent>
             <InvoicePicker<PurchaseInvoiceRow>

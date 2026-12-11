@@ -201,7 +201,7 @@ function NewSalesReturnForm() {
       </div>
 
       {!header && !loadingInvoice && (
-        <Card>
+        <Card className="overflow-visible">
           <CardHeader><CardTitle className="text-base">Choose the delivered invoice to return against</CardTitle></CardHeader>
           <CardContent>
             <InvoicePicker<InvoiceRow>
